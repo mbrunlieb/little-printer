@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Little printer</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('lp-th')||'galaxy'}catch(e){document.documentElement.dataset.theme='galaxy'}</script>
+<title>Nina’s Magic Printer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Lobster&family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Caveat:wght@600&family=Mountains+of+Christmas:wght@700&family=Press+Start+2P&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Orbitron:wght@400;500;700;900&family=Exo+2:wght@400;500;600&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&family=Lobster&family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Caveat:wght@600&family=Mountains+of+Christmas:wght@700&family=Press+Start+2P&family=Special+Elite&display=swap">
 <style>
 /* Little printer: 1950s cereal box look. Colours live in :root so the theme is easy to swap. */
 :root{
@@ -95,13 +96,121 @@ summary{min-height:28px;font-size:14px;font-weight:600;cursor:pointer}
 .settings .wide{grid-column:1/-1}
 .settings button{align-self:end;margin-top:14px}
 pre{max-height:160px;margin:6px 0;padding:8px;overflow:auto;font-size:13px;white-space:pre-wrap;background:#fff;border:2px solid var(--ink);border-radius:8px}
+
+/* ===== Theme 2: Galaxy. A space-opera look: deep space, glowing blade colours, a gold title.
+   Switch themes under Printer settings. Applied when <html data-theme="galaxy">. ===== */
+[data-theme=galaxy]{
+  color-scheme:dark;
+  --bg:#05070d;--ink:#e8eef7;--panel:#0e141f;--soft:#9fb1c8;
+  --gold:#ffe81f;--blue:#36b9ff;--green:#5dff7a;--red:#ff3b3b;--ok:#5dff7a;--steel:#2a3445;
+  --glow-blue:0 0 6px #36b9ff,0 0 16px rgba(54,185,255,.55);
+  --glow-red:0 0 6px #ff3b3b,0 0 16px rgba(255,59,59,.55);
+}
+[data-theme=galaxy] body{
+  font-family:"Exo 2",system-ui,sans-serif;
+  background:var(--bg);
+  background-image:
+    radial-gradient(1px 1px at 20px 30px,#fff,transparent),
+    radial-gradient(1px 1px at 90px 120px,#cfe6ff,transparent),
+    radial-gradient(1.5px 1.5px at 160px 60px,#fff,transparent),
+    radial-gradient(1px 1px at 230px 190px,#ffe9b0,transparent),
+    radial-gradient(1px 1px at 300px 90px,#fff,transparent),
+    radial-gradient(2px 2px at 260px 250px,rgba(255,255,255,.9),transparent),
+    radial-gradient(1px 1px at 50px 220px,#bcd7ff,transparent),
+    radial-gradient(ellipse at 80% -10%,rgba(54,120,255,.18),transparent 55%),
+    radial-gradient(ellipse at 0% 110%,rgba(255,59,59,.10),transparent 50%);
+  background-size:320px 280px,320px 280px,320px 280px,320px 280px,320px 280px,320px 280px,320px 280px,100% 100%,100% 100%;
+  background-attachment:fixed;
+}
+[data-theme=galaxy] h1{font:900 clamp(34px,8vw,56px)/1.05 "Orbitron",sans-serif;color:var(--gold);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 18px rgba(255,232,31,.35);transform:none}
+[data-theme=galaxy] button{font-family:"Orbitron",sans-serif;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--panel);border:2px solid var(--steel);border-radius:10px;box-shadow:none}
+[data-theme=galaxy] button:hover{border-color:var(--blue);box-shadow:var(--glow-blue)}
+[data-theme=galaxy] button:active{transform:translateY(1px)}
+[data-theme=galaxy] button.on,[data-theme=galaxy] button[aria-pressed=true]{color:#001018;background:var(--blue);border-color:var(--blue);box-shadow:var(--glow-blue)}
+[data-theme=galaxy] button.go{color:#03140a;background:var(--green);border-color:var(--green);box-shadow:0 0 6px var(--green),0 0 16px rgba(93,255,122,.5)}
+[data-theme=galaxy] nav button{font-size:13px}
+[data-theme=galaxy] nav button[aria-selected=true]{color:#001018;background:var(--blue);border-color:var(--blue);box-shadow:var(--glow-blue)}
+[data-theme=galaxy] #bt{color:#fff;background:#3a0a0a;border-color:var(--red);box-shadow:var(--glow-red)}
+[data-theme=galaxy] #st{color:var(--soft);background:var(--panel);border:1px solid var(--steel);font-family:"Orbitron",sans-serif;font-size:12px;letter-spacing:.05em}
+[data-theme=galaxy] select,[data-theme=galaxy] textarea,[data-theme=galaxy] input[type=text],[data-theme=galaxy] input[type=search],[data-theme=galaxy] input[type=file]{color:var(--ink);background:#070b12;border:1px solid var(--steel);border-radius:8px}
+[data-theme=galaxy] input[type=range]{accent-color:var(--blue)}
+[data-theme=galaxy] label.check input{accent-color:var(--green)}
+[data-theme=galaxy] label{color:var(--soft);font-family:"Orbitron",sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+[data-theme=galaxy] label.check{color:var(--ink);font-family:"Exo 2",sans-serif;font-size:16px;letter-spacing:0;text-transform:none}
+[data-theme=galaxy] .tools,[data-theme=galaxy] .place{background:linear-gradient(180deg,#121a28,#0b111b);border:1px solid var(--steel);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px #000}
+[data-theme=galaxy] .paper{border:1px solid #fff;box-shadow:0 0 0 1px #000,0 0 24px rgba(54,185,255,.35)}
+[data-theme=galaxy] .results button{font-family:"Exo 2",sans-serif;font-size:16px;letter-spacing:0;text-transform:none}
+[data-theme=galaxy] button.small,[data-theme=galaxy] .chips button{font-size:12px}
+[data-theme=galaxy] .stickers button{background:#e8eef7}
+[data-theme=galaxy] .bar{background:#0a0d14;border-top:2px solid var(--gold);box-shadow:0 -6px 24px rgba(255,232,31,.12)}
+[data-theme=galaxy] #pr{color:#120f00;background:var(--gold);border-color:var(--gold);box-shadow:0 0 6px var(--gold),0 0 18px rgba(255,232,31,.5)}
+[data-theme=galaxy] .bar label,[data-theme=galaxy] .bar summary,[data-theme=galaxy] .bar .note{color:var(--soft)}
+[data-theme=galaxy] .bar label.check{color:var(--ink)}
+[data-theme=galaxy] pre{color:var(--ink);background:#070b12;border:1px solid var(--steel)}
+[data-theme=galaxy] .note,[data-theme=galaxy] .hint{color:var(--soft)}
+[data-theme=galaxy] :focus-visible{outline-color:var(--gold)}
+
+/* ===== Theme 3: Enchanted. High fantasy: twilight sky, fairy sparkles, parchment, gold filigree
+   and a shimmer of unicorn colours. Applied when <html data-theme="enchanted">. ===== */
+[data-theme=enchanted]{
+  color-scheme:dark;
+  --bg:#1d1440;--ink:#3a2514;--panel:#fbf3dd;--soft:#7a5c3e;
+  --gold:#e8c063;--gold-deep:#b8892f;--moss:#1f5c46;--violet:#5b3fa8;--ok:#2f7d4f;--red:#b23a48;
+  --sky:#e9e2ff;--sky-soft:#c9bdf2;
+  --shimmer:linear-gradient(110deg,#ffd1f0,#e0c8ff 30%,#c4f2ff 60%,#d9ffd6 85%,#fff1c2);
+}
+[data-theme=enchanted] body{
+  font-family:"Alegreya Sans",system-ui,sans-serif;font-size:17px;color:var(--sky);
+  background:var(--bg);
+  background-image:
+    radial-gradient(1.5px 1.5px at 30px 40px,#fff6d0,transparent),
+    radial-gradient(1px 1px at 110px 140px,#fff,transparent),
+    radial-gradient(2px 2px at 190px 70px,rgba(255,236,170,.9),transparent),
+    radial-gradient(1px 1px at 260px 210px,#ffe1f5,transparent),
+    radial-gradient(1.5px 1.5px at 70px 250px,#d8ccff,transparent),
+    radial-gradient(1px 1px at 300px 30px,#fff,transparent),
+    radial-gradient(ellipse at 50% -20%,rgba(255,190,240,.30),transparent 60%),
+    radial-gradient(ellipse at 100% 60%,rgba(120,220,255,.14),transparent 50%),
+    linear-gradient(180deg,#2a1c5c 0%,#1d1440 45%,#12301f 100%);
+  background-size:330px 290px,330px 290px,330px 290px,330px 290px,330px 290px,330px 290px,100% 100%,100% 100%,100% 100%;
+  background-attachment:fixed;
+}
+[data-theme=enchanted] h1{font:700 clamp(36px,8.5vw,60px)/1.1 "Cinzel Decorative",serif;color:var(--gold);letter-spacing:.02em;text-shadow:0 0 14px rgba(255,214,120,.45),0 2px 0 #6b4a12;transform:none}
+[data-theme=enchanted] h1::after{content:"";display:block;width:min(260px,70%);height:10px;margin-top:6px;background:
+  radial-gradient(circle,var(--gold) 2.5px,transparent 3px) center/14px 10px no-repeat,
+  linear-gradient(90deg,transparent,var(--gold) 20%,var(--gold) 80%,transparent) center/100% 1.5px no-repeat}
+[data-theme=enchanted] button{font-family:"Cinzel",serif;font-weight:700;font-size:15px;letter-spacing:.03em;color:var(--ink);background:#fff9ea;border:2px solid var(--gold-deep);border-radius:999px;box-shadow:0 2px 0 var(--gold-deep),0 0 0 3px rgba(232,192,99,.18)}
+[data-theme=enchanted] button:active{transform:translateY(2px);box-shadow:0 0 0 var(--gold-deep)}
+[data-theme=enchanted] button.on,[data-theme=enchanted] button[aria-pressed=true]{color:#3b1f5e;background:var(--shimmer);border-color:#fff;box-shadow:0 0 12px rgba(255,220,255,.7),0 2px 0 var(--violet)}
+[data-theme=enchanted] button.go{color:#fff;background:var(--moss);border-color:var(--gold);box-shadow:0 2px 0 #0f3326,0 0 10px rgba(232,192,99,.45)}
+[data-theme=enchanted] nav button{color:var(--sky);background:rgba(40,26,90,.75);border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,192,99,.12)}
+[data-theme=enchanted] nav button[aria-selected=true]{color:#3b1f5e;background:var(--shimmer);border-color:#fff;box-shadow:0 0 16px rgba(255,220,255,.8)}
+[data-theme=enchanted] #bt{color:#fff;background:var(--violet);border-color:var(--gold);box-shadow:0 0 12px rgba(180,150,255,.6)}
+[data-theme=enchanted] #st{color:var(--sky);background:rgba(40,26,90,.75);border:1px solid var(--gold);font-family:"Cinzel",serif;font-size:13px}
+[data-theme=enchanted] #st.ok{color:#9dffc0}[data-theme=enchanted] #st.bad{color:#ffb3c0}
+[data-theme=enchanted] select,[data-theme=enchanted] textarea,[data-theme=enchanted] input[type=text],[data-theme=enchanted] input[type=search],[data-theme=enchanted] input[type=file]{color:var(--ink);background:#fffdf5;border:1.5px solid var(--gold-deep);border-radius:12px}
+[data-theme=enchanted] input[type=range]{accent-color:var(--violet)}
+[data-theme=enchanted] label.check input{accent-color:var(--moss)}
+[data-theme=enchanted] label{font-family:"Cinzel",serif;font-size:13px;letter-spacing:.04em;color:var(--ink)}
+[data-theme=enchanted] label.check{font-family:"Alegreya Sans",sans-serif;font-size:17px;letter-spacing:0}
+[data-theme=enchanted] .tools,[data-theme=enchanted] .place{color:var(--ink);background:var(--panel) radial-gradient(ellipse at 50% 0%,#fffaf0,transparent 70%);border:2px solid var(--gold);border-radius:22px;box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px var(--gold-deep),0 0 24px rgba(255,214,150,.25)}
+[data-theme=enchanted] .tools .note,[data-theme=enchanted] .place .note{color:var(--soft)}
+[data-theme=enchanted] .hint{color:var(--sky-soft)}
+[data-theme=enchanted] .paper{border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(29,20,64,.9),0 0 0 5px var(--gold-deep),0 0 30px rgba(255,200,255,.35)}
+[data-theme=enchanted] .results button{font-family:"Alegreya Sans",sans-serif;font-weight:500;font-size:17px;letter-spacing:0}
+[data-theme=enchanted] button.small,[data-theme=enchanted] .chips button{font-size:13px}
+[data-theme=enchanted] .bar{background:linear-gradient(180deg,#163f30,#0e2a20);border-top:2px solid var(--gold);box-shadow:0 -8px 30px rgba(232,192,99,.15)}
+[data-theme=enchanted] #pr{color:#3b1f5e;background:var(--shimmer);border-color:#fff;box-shadow:0 0 16px rgba(255,220,255,.8)}
+[data-theme=enchanted] .bar label,[data-theme=enchanted] .bar summary,[data-theme=enchanted] .bar .note,[data-theme=enchanted] .bar label.check{color:#f3e7c4}
+[data-theme=enchanted] pre{color:var(--ink);background:#fffdf5;border:1px solid var(--gold-deep)}
+[data-theme=enchanted] :focus-visible{outline-color:#fff}
 </style>
 </head>
 <body>
 
 <div class="wrap">
   <header>
-    <h1>Little printer</h1>
+    <h1>Nina’s Magic Printer</h1>
     <div class="conn"><button id="bt">Connect printer</button><span id="st" role="status">Not connected</span></div>
   </header>
   <nav id="tabs">
@@ -336,6 +445,7 @@ Pickup truck</textarea>
   <details>
     <summary>Printer settings</summary>
     <div class="settings">
+      <div><label for="th">Look</label><select id="th"><option value="galaxy">Galaxy</option><option value="enchanted">Enchanted</option><option value="cereal">Cereal box</option></select></div>
       <div><label for="sw">Paper width</label><select id="sw"><option value="384">58 mm (2 in)</option><option value="576">80 mm (3 in)</option></select></div>
       <div><label for="sf">Blank space after</label><select id="sf"><option value="2">Short</option><option value="6" selected>Medium</option><option value="10">Long</option></select></div>
       <div><label for="cu">Cut paper when done</label><select id="cu"><option value="full" selected>Yes, full cut</option><option value="partial">Yes, partial cut</option><option value="off">No</option></select></div>
@@ -1208,7 +1318,7 @@ function status(msg,cls=''){$('st').textContent=msg;$('st').className=cls}
 function log(m){const l=$('log');l.textContent+=new Date().toLocaleTimeString()+'  '+m+'\n';l.scrollTop=l.scrollHeight}
 
 /* Fonts offered in the font menus */
-const FONTS=[['Festive','"Mountains of Christmas", cursive'],['Clean','"Schibsted Grotesk", sans-serif'],['Classic serif','Georgia, serif'],['Typewriter','"Special Elite", monospace'],['Handwritten','Caveat, cursive'],['Pixel','"Press Start 2P", monospace']];
+const FONTS=[['Festive','"Mountains of Christmas", cursive'],['Space','Orbitron, sans-serif'],['Storybook','"Uncial Antiqua", serif'],['Clean','"Schibsted Grotesk", sans-serif'],['Classic serif','Georgia, serif'],['Typewriter','"Special Elite", monospace'],['Handwritten','Caveat, cursive'],['Pixel','"Press Start 2P", monospace']];
 const PF='"Schibsted Grotesk", system-ui, sans-serif';
 function fillFontMenus(){for(const s of document.querySelectorAll('select.fonts, #dtf')){s.textContent='';for(const [n,v] of FONTS){const o=document.createElement('option');o.value=v;o.textContent=n;s.appendChild(o)}}}
 
@@ -1362,7 +1472,7 @@ const Printer=(()=>{
   }
 
   $('bt').addEventListener('click',()=>{dev=null;connect()});
-  $('tp').addEventListener('click',()=>{const t=new TextEncoder().encode('Hello from Little printer!\nIf you can read this,\nwe are connected.\n');print(new Uint8Array([0x1b,0x40,0x1b,0x61,1,...t,...ending()]))});
+  $('tp').addEventListener('click',()=>{const t=new TextEncoder().encode('Hello from\nNina\'s Magic Printer!\nIf you can read this,\nwe are connected.\n');print(new Uint8Array([0x1b,0x40,0x1b,0x61,1,...t,...ending()]))});
   $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('cp').textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($('log'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent='Selected, now copy'}});
   return{printCanvas:c=>print(rasterize(c))};
 })();
@@ -1499,7 +1609,7 @@ const Draw=(()=>{
       $('smsg').textContent=shown?shown+' stickers for \u201c'+q+'\u201d. Tap one to place it.':'No stickers found for \u201c'+q+'\u201d. Try a simpler word.';
     }catch(e){$('smsg').textContent='Search didn\u2019t work ('+errMsg(e)+'). Are you online?'}
   }
-  for(const w of['star','heart','snowflake','christmas tree','gift','cat','dog','dragon','unicorn','dinosaur','rocket','robot','crown','sword','dice','castle','flower','sun','moon','ghost'])
+  for(const w of['star','heart','snowflake','christmas tree','gift','cat','dog','dragon','unicorn','dinosaur','rocket','robot','crown','sword','dice','castle','flower','sun','moon','ghost','planet','spaceship','astronaut','alien','wizard','fairy','elf'])
     $('chips').appendChild(chip(w,()=>{$('sq').value=w;searchStickers(w)}));
   $('skf').addEventListener('submit',e=>{e.preventDefault();$('sq').blur();searchStickers($('sq').value)});
 
@@ -1858,6 +1968,8 @@ fillFontMenus();
 persist(['tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
   'zy','zt','zw','zn','zh','zm','zms','zb','zk','zf','zrc','zop','zl','zmc','zu','sw','sc','sf','cu','bf']);
 W=+$('sw').value;
+$('th').value=document.documentElement.dataset.theme;
+$('th').addEventListener('change',()=>{document.documentElement.dataset.theme=$('th').value;store.set('th',$('th').value)});
 
 let tab='draw';
 function showTab(name){
