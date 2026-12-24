@@ -1,6 +1,6 @@
 /* Start-up: tabs, saved settings, paper width, print and save buttons */
 fillFontMenus();
-persist(['pen','bsz','conn','fst','fha','fou','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
+persist(['dal','pen','bsz','conn','fst','fha','fou','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
   'zy','zt','zw','zn','zh','zm','zms','zb','zk','zf','zrc','zop','zl','zmc','zu','sw','sc','sf','cu','bf']);
 W=+$('sw').value;
 $('th').value=document.documentElement.dataset.theme;

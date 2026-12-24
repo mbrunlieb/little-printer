@@ -261,7 +261,12 @@ pre{max-height:160px;margin:6px 0;padding:8px;overflow:auto;font-size:13px;white
       <div data-mode="words" hidden>
         <label for="dt">Words to place</label>
         <textarea id="dt" rows="2" placeholder="Happy birthday!"></textarea>
-        <div class="row"><select id="dtf" aria-label="Font" style="flex:1;width:auto"></select><button id="dta" class="go">Place words</button></div>
+        <div class="two">
+          <div><label for="dtf">Font</label><select id="dtf"></select></div>
+          <div><label for="dal">Line up</label><select id="dal"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
+        </div>
+        <div class="row"><button id="dta" class="go">Place words</button></div>
+        <p class="note">Long words wrap onto new lines to fit the paper. Use Size to make the letters bigger or smaller.</p>
       </div>
 
       <div data-mode="stickers" hidden>
@@ -1702,7 +1707,7 @@ const Draw=(()=>{
     if(mode){old=document.createElement('canvas');old.width=dc.width;old.height=dc.height;old.getContext('2d').drawImage(dc,0,0)}
     dc.width=w;dc.height=h;dx.fillStyle='#fff';dx.fillRect(0,0,w,h);
     if(old){const k=mode==='scale'?w/old.width:1;dx.drawImage(old,0,0,old.width*k,old.height*k)}
-    undo.length=0;overlay();
+    if(mode!=='copy')undo.length=0;overlay();
   }
   const snap=()=>{undo.push(dx.getImageData(0,0,dc.width,dc.height));if(undo.length>25)undo.shift()};
   const pos=e=>{const r=dc.getBoundingClientRect();return[(e.clientX-r.left)*dc.width/r.width,(e.clientY-r.top)*dc.height/r.height]};
@@ -1782,7 +1787,7 @@ const Draw=(()=>{
     const c=(stamp?dc:ov).getContext('2d');if(!stamp){ov.width=dc.width;ov.height=dc.height}
     if(!stk)return;
     if(stk.kind==='figure'){stk.k=Figures.scaleFor(dc.width*$('ssz').value/100*1.3);stk.rot=+$('srt').value;Figures.render(c,stk,{handles:!stamp,hr:handleR()});return}
-    const w=dc.width*$('ssz').value/100,h=w*stk.img.height/stk.img.width;
+    const w=stk.kind==='words'?stk.img.width*stk.img.k:dc.width*$('ssz').value/100,h=w*stk.img.height/stk.img.width;
     c.save();c.translate(stk.x,stk.y);c.rotate($('srt').value*Math.PI/180);if(stk.flip)c.scale(-1,1);
     c.drawImage(stk.img,-w/2,-h/2,w,h);
     if(!stamp){c.setLineDash([10,7]);c.strokeStyle='#e5352a';c.lineWidth=3*sc();c.strokeRect(-w/2-8,-h/2-8,w+16,h+16)}
@@ -1810,19 +1815,46 @@ const Draw=(()=>{
   $('fadd').addEventListener('click',()=>addFigure('Standing'));
   for(const id of['fst','fha','fou'])$(id).addEventListener('change',()=>{syncKidOnly();if(stk&&stk.kind==='figure'){Object.assign(stk.fig,figOpts());overlay()}});
 
-  /* ----- words ----- */
+  /* ----- words -----
+     Size sets the letter height; the words wrap to fit the paper. The text is drawn large on its
+     own canvas, then trimmed to exactly the inked area so no blank space is left around it. */
+  const WPX=120; /* letter size the words are drawn at before scaling */
+  const letterPx=()=>(10+$('ssz').value*1.2)*sc(); /* Size slider 8-100 -> about 20-130 dots tall */
   async function wordsImage(){
     const t=$('dt').value.replace(/\s+$/,'');if(!t.trim())return null;
-    const fam=$('dtf').value,font='700 120px '+fam;await loadFont(fam,120);
-    const c=document.createElement('canvas'),x=c.getContext('2d'),lines=t.split('\n');x.font=font;
-    const wmax=Math.max(...lines.map(l=>x.measureText(l).width),10),lh=140,pad=16;
-    c.width=Math.ceil(wmax+pad*2);c.height=lines.length*lh+pad*2;
-    x.font=font;x.fillStyle='#000';x.textAlign='center';x.textBaseline='middle';
-    lines.forEach((l,i)=>x.fillText(l,c.width/2,pad+lh*i+lh/2));return c;
+    const fam=$('dtf').value,font='700 '+WPX+'px '+fam,al=$('dal').value;await loadFont(fam,WPX);
+    const m=document.createElement('canvas').getContext('2d');m.font=font;
+    /* shrink if needed so the longest single word still fits across the paper */
+    const longest=Math.max(1,...t.split(/\s+/).filter(Boolean).map(w=>m.measureText(w).width));
+    const k=Math.min(letterPx()/WPX,dc.width*.94/longest),maxW=dc.width*.94/k;
+    const lines=[];
+    for(const para of t.split('\n')){
+      if(!para.trim()){lines.push('');continue}
+      let cur='';
+      for(const w of para.trim().split(/\s+/)){const tt=cur?cur+' '+w:w;if(m.measureText(tt).width>maxW&&cur){lines.push(cur);cur=w}else cur=tt}
+      lines.push(cur);
+    }
+    const lh=WPX*1.2,pad=WPX,wide=Math.max(maxW,...lines.map(l=>m.measureText(l).width));
+    const c=document.createElement('canvas');c.width=Math.ceil(wide+pad*2);c.height=Math.ceil(lines.length*lh+pad*2);
+    const x=c.getContext('2d',{willReadFrequently:true});x.font=font;x.fillStyle='#000';x.textBaseline='middle';x.textAlign=al;
+    const ax=al==='left'?pad:al==='right'?pad+wide:pad+wide/2;
+    lines.forEach((l,n)=>x.fillText(l,ax,pad+lh*n+lh/2));
+    /* trim to the ink, keeping blank lines' height */
+    const d=x.getImageData(0,0,c.width,c.height).data;let x0=c.width,x1=-1;
+    for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++)if(d[(yy*c.width+xx)*4+3]>40){if(xx<x0)x0=xx;if(xx>x1)x1=xx}
+    if(x1<0)return null;
+    const y0=Math.floor(pad*.85),y1=Math.ceil(pad+lines.length*lh+pad*.15),o=document.createElement('canvas');
+    o.width=x1-x0+1+8;o.height=y1-y0;o.getContext('2d').drawImage(c,x0-4,y0,o.width,o.height,0,0,o.width,o.height);
+    o.k=k;return o;
   }
-  $('dta').addEventListener('click',async()=>{const c=await wordsImage();if(!c){$('dt').focus();return}
-    startPlacing(c,'words',Math.min(90,Math.max(55,Math.round(c.width/c.height*25))))});
-  for(const id of['dt','dtf'])$(id).addEventListener('input',async()=>{if(stk&&stk.kind==='words'){const c=await wordsImage();if(c&&stk&&stk.kind==='words'){stk.img=c;overlay()}}});
+  /* make the paper longer if the words wouldn't fit, and keep them on the paper */
+  function fitWords(){const h=stk.img.height*stk.img.k;if(h+40>dc.height)size(dc.width,Math.ceil(h+40),'copy');
+    stk.y=Math.max(h/2+12,Math.min(stk.y,dc.height-h/2-12))}
+  async function refreshWords(){if(!(stk&&stk.kind==='words'))return;const c=await wordsImage();if(c&&stk&&stk.kind==='words'){stk.img=c;fitWords();overlay()}}
+  $('dta').addEventListener('click',async()=>{$('ssz').value=Math.max(8,Math.min(100,+store.get('wsz',35)));const c=await wordsImage();if(!c){$('dt').focus();return}
+    startPlacing(c,'words',$('ssz').value);fitWords();overlay()});
+  for(const id of['dt','dtf','dal'])$(id).addEventListener('input',refreshWords);
+  $('ssz').addEventListener('input',()=>{if(stk&&stk.kind==='words'){store.set('wsz',$('ssz').value);refreshWords()}});
 
   /* ----- stickers from Iconify (fetched in batches, with mirrors) ----- */
   const HOSTS=['https://api.iconify.design/','https://api.simplesvg.com/','https://api.unisvg.com/'];
@@ -2208,7 +2240,7 @@ const Puzzles=(()=>{
 <script>/* js/main.js */
 /* Start-up: tabs, saved settings, paper width, print and save buttons */
 fillFontMenus();
-persist(['pen','bsz','conn','fst','fha','fou','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
+persist(['dal','pen','bsz','conn','fst','fha','fou','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
   'zy','zt','zw','zn','zh','zm','zms','zb','zk','zf','zrc','zop','zl','zmc','zu','sw','sc','sf','cu','bf']);
 W=+$('sw').value;
 $('th').value=document.documentElement.dataset.theme;

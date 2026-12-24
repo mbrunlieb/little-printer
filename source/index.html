@@ -58,7 +58,12 @@
       <div data-mode="words" hidden>
         <label for="dt">Words to place</label>
         <textarea id="dt" rows="2" placeholder="Happy birthday!"></textarea>
-        <div class="row"><select id="dtf" aria-label="Font" style="flex:1;width:auto"></select><button id="dta" class="go">Place words</button></div>
+        <div class="two">
+          <div><label for="dtf">Font</label><select id="dtf"></select></div>
+          <div><label for="dal">Line up</label><select id="dal"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
+        </div>
+        <div class="row"><button id="dta" class="go">Place words</button></div>
+        <p class="note">Long words wrap onto new lines to fit the paper. Use Size to make the letters bigger or smaller.</p>
       </div>
 
       <div data-mode="stickers" hidden>
