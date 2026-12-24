@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('lp-th')||'galaxy'}catch(e){document.documentElement.dataset.theme='galaxy'}</script>
+<title>Nina’s Magic Printer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Orbitron:wght@400;500;700;900&family=Exo+2:wght@400;500;600&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&family=Lobster&family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Caveat:wght@600&family=Mountains+of+Christmas:wght@700&family=Press+Start+2P&family=Special+Elite&display=swap">
+<style>
+/* Little printer: 1950s cereal box look. Colours live in :root so the theme is easy to swap. */
+:root{
+  color-scheme:light;
+  --bg:#ffcf33;      /* sunny yellow */
+  --ink:#1e2656;     /* navy ink */
+  --panel:#fff5dc;   /* cream */
+  --soft:#454a78;
+  --red:#e5352a;
+  --blue:#2b97d4;
+  --ok:#17783a;
+  --dots:radial-gradient(rgba(229,53,42,.16) 2.2px,transparent 2.8px);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg) var(--dots);background-size:18px 18px;color:var(--ink);font:16px/1.5 "Fredoka",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+
+/* controls */
+button{min-height:44px;padding:0 18px;border:3px solid var(--ink);border-radius:999px;background:#fff;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .07s,box-shadow .07s}
+button:active{transform:translate(3px,3px);box-shadow:none}
+button.on,button[aria-pressed=true]{background:var(--ink);color:#fff}
+button.go{background:var(--blue);color:#fff}
+button.small{min-height:36px;padding:0 12px;font-size:14px;box-shadow:2px 2px 0 var(--ink)}
+select,textarea,input[type=text],input[type=search],input[type=file]{width:100%;min-height:44px;padding:8px 12px;font-size:16px;border:2px solid var(--ink);border-radius:14px;background:#fff}
+textarea{resize:vertical;line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--red)}
+label{display:block;margin:14px 0 4px;font-size:14px;font-weight:600}
+label.check{display:flex;gap:8px;align-items:center;font-size:16px;font-weight:500}
+label.check input{width:20px;height:20px;accent-color:var(--blue)}
+.note{margin:10px 0 0;font-size:13px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+.search{display:flex;gap:8px}.search input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.results{display:grid;gap:8px;max-height:300px;overflow-y:auto;margin-top:10px;padding:4px}
+.results:empty{display:none}
+.results button{display:block;width:100%;min-height:0;padding:8px 14px;border-radius:16px;text-align:left}
+.results strong{display:block}.results span{display:block;font-size:13px;font-weight:400;opacity:.8}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+.seg button{padding:0 8px}
+#modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:640px){#modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* header and tabs */
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 0 8px}
+h1{margin:0;padding:4px 0 8px;font:400 clamp(46px,10vw,68px)/1.05 "Lobster",cursive;color:var(--red);text-shadow:3px 3px 0 #fff,6px 6px 0 var(--ink);transform:rotate(-3deg);transform-origin:left center}
+.conn{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#bt{background:var(--red);color:#fff}
+#st{padding:4px 12px;font-size:14px;font-weight:600;color:var(--soft);background:#fff;border:2px solid var(--ink);border-radius:999px}
+#st.ok{color:var(--ok)}#st.bad{color:var(--red)}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0 22px}
+nav button{padding:4px 8px;font-size:17px;line-height:1.15}
+nav button[aria-selected=true]{background:var(--blue);color:#fff}
+@media(max-width:640px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* tab layout: tools beside a paper preview (paper first on phones) */
+.pane{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
+.tools{padding:6px 16px 18px;background:var(--panel);border:3px solid var(--ink);border-radius:24px;box-shadow:6px 6px 0 var(--ink)}
+.pw{justify-self:center;width:min(100%,420px)}
+.paper{padding:14px 0;background:#fff;border:3px solid var(--ink);box-shadow:7px 7px 0 var(--red)}
+.paper canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+@media(max-width:760px){.pane{grid-template-columns:minmax(0,1fr)}.pw{order:-1}}
+
+/* drawing */
+.cv{position:relative}
+#dc,#ov{touch-action:none;cursor:crosshair;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+.swatches button{min-height:48px;padding:3px;border-radius:12px;box-shadow:2px 2px 0 var(--ink);overflow:hidden}
+.swatches canvas{display:block;width:100%;height:36px;border-radius:8px;background:#fff}
+.swatches button[aria-pressed=true]{outline:3px solid var(--red);outline-offset:2px}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:760px){#draw .paper{margin:0 40px}}
+.hint{margin:8px 0 0;font-size:13px;font-weight:600;color:var(--soft);text-align:center}
+.place{margin-bottom:14px;padding:4px 14px 14px;background:var(--panel);border:3px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink)}
+.stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;max-height:300px;overflow-y:auto;margin-top:12px;padding:4px}
+.stickers:empty{display:none}
+.stickers button{display:grid;place-items:center;min-height:56px;padding:6px;border-radius:14px;box-shadow:2px 2px 0 var(--ink)}
+.stickers img{width:36px;height:36px}
+
+/* bottom bar */
+.bar{margin-top:32px;padding:16px 0 28px;background:var(--red) radial-gradient(rgba(255,255,255,.14) 2.2px,transparent 2.8px);background-size:18px 18px;border-top:4px solid var(--ink)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar label,.bar summary,.bar .note,.bar label.check{color:#fff}
+#pr{padding:0 34px;font-size:21px;background:var(--bg)}
+#pg{flex:1;min-width:120px;height:10px;accent-color:var(--ink)}
+details{width:100%}
+summary{min-height:28px;font-size:14px;font-weight:600;cursor:pointer}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px;padding-bottom:6px}
+.settings .wide{grid-column:1/-1}
+.settings button{align-self:end;margin-top:14px}
+pre{max-height:160px;margin:6px 0;padding:8px;overflow:auto;font-size:13px;white-space:pre-wrap;background:#fff;border:2px solid var(--ink);border-radius:8px}
+
+/* ===== Theme 2: Galaxy. A space-opera look: deep space, glowing blade colours, a gold title.
+   Switch themes under Printer settings. Applied when <html data-theme="galaxy">. ===== */
+[data-theme=galaxy]{
+  color-scheme:dark;
+  --bg:#05070d;--ink:#e8eef7;--panel:#0e141f;--soft:#9fb1c8;
+  --gold:#ffe81f;--blue:#36b9ff;--green:#5dff7a;--red:#ff3b3b;--ok:#5dff7a;--steel:#2a3445;
+  --glow-blue:0 0 6px #36b9ff,0 0 16px rgba(54,185,255,.55);
+  --glow-red:0 0 6px #ff3b3b,0 0 16px rgba(255,59,59,.55);
+}
+[data-theme=galaxy] body{
+  font-family:"Exo 2",system-ui,sans-serif;
+  background:var(--bg);
+  background-image:
+    radial-gradient(1px 1px at 20px 30px,#fff,transparent),
+    radial-gradient(1px 1px at 90px 120px,#cfe6ff,transparent),
+    radial-gradient(1.5px 1.5px at 160px 60px,#fff,transparent),
+    radial-gradient(1px 1px at 230px 190px,#ffe9b0,transparent),
+    radial-gradient(1px 1px at 300px 90px,#fff,transparent),
+    radial-gradient(2px 2px at 260px 250px,rgba(255,255,255,.9),transparent),
+    radial-gradient(1px 1px at 50px 220px,#bcd7ff,transparent),
+    radial-gradient(ellipse at 80% -10%,rgba(54,120,255,.18),transparent 55%),
+    radial-gradient(ellipse at 0% 110%,rgba(255,59,59,.10),transparent 50%);
+  background-size:320px 280px,320px 280px,320px 280px,320px 280px,320px 280px,320px 280px,320px 280px,100% 100%,100% 100%;
+  background-attachment:fixed;
+}
+[data-theme=galaxy] h1{font:900 clamp(34px,8vw,56px)/1.05 "Orbitron",sans-serif;color:var(--gold);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 18px rgba(255,232,31,.35);transform:none}
+[data-theme=galaxy] button{font-family:"Orbitron",sans-serif;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--panel);border:2px solid var(--steel);border-radius:10px;box-shadow:none}
+[data-theme=galaxy] button:hover{border-color:var(--blue);box-shadow:var(--glow-blue)}
+[data-theme=galaxy] button:active{transform:translateY(1px)}
+[data-theme=galaxy] button.on,[data-theme=galaxy] button[aria-pressed=true]{color:#001018;background:var(--blue);border-color:var(--blue);box-shadow:var(--glow-blue)}
+[data-theme=galaxy] button.go{color:#03140a;background:var(--green);border-color:var(--green);box-shadow:0 0 6px var(--green),0 0 16px rgba(93,255,122,.5)}
+[data-theme=galaxy] nav button{font-size:13px}
+[data-theme=galaxy] nav button[aria-selected=true]{color:#001018;background:var(--blue);border-color:var(--blue);box-shadow:var(--glow-blue)}
+[data-theme=galaxy] #bt{color:#fff;background:#3a0a0a;border-color:var(--red);box-shadow:var(--glow-red)}
+[data-theme=galaxy] #st{color:var(--soft);background:var(--panel);border:1px solid var(--steel);font-family:"Orbitron",sans-serif;font-size:12px;letter-spacing:.05em}
+[data-theme=galaxy] select,[data-theme=galaxy] textarea,[data-theme=galaxy] input[type=text],[data-theme=galaxy] input[type=search],[data-theme=galaxy] input[type=file]{color:var(--ink);background:#070b12;border:1px solid var(--steel);border-radius:8px}
+[data-theme=galaxy] input[type=range]{accent-color:var(--blue)}
+[data-theme=galaxy] label.check input{accent-color:var(--green)}
+[data-theme=galaxy] label{color:var(--soft);font-family:"Orbitron",sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+[data-theme=galaxy] label.check{color:var(--ink);font-family:"Exo 2",sans-serif;font-size:16px;letter-spacing:0;text-transform:none}
+[data-theme=galaxy] .tools,[data-theme=galaxy] .place{background:linear-gradient(180deg,#121a28,#0b111b);border:1px solid var(--steel);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px #000}
+[data-theme=galaxy] .paper{border:1px solid #fff;box-shadow:0 0 0 1px #000,0 0 24px rgba(54,185,255,.35)}
+[data-theme=galaxy] .results button{font-family:"Exo 2",sans-serif;font-size:16px;letter-spacing:0;text-transform:none}
+[data-theme=galaxy] button.small,[data-theme=galaxy] .chips button{font-size:12px}
+[data-theme=galaxy] .stickers button{background:#e8eef7}
+[data-theme=galaxy] .bar{background:#0a0d14;border-top:2px solid var(--gold);box-shadow:0 -6px 24px rgba(255,232,31,.12)}
+[data-theme=galaxy] #pr{color:#120f00;background:var(--gold);border-color:var(--gold);box-shadow:0 0 6px var(--gold),0 0 18px rgba(255,232,31,.5)}
+[data-theme=galaxy] .bar label,[data-theme=galaxy] .bar summary,[data-theme=galaxy] .bar .note{color:var(--soft)}
+[data-theme=galaxy] .bar label.check{color:var(--ink)}
+[data-theme=galaxy] pre{color:var(--ink);background:#070b12;border:1px solid var(--steel)}
+[data-theme=galaxy] .note,[data-theme=galaxy] .hint{color:var(--soft)}
+[data-theme=galaxy] :focus-visible{outline-color:var(--gold)}
+
+/* ===== Theme 3: Enchanted. High fantasy: twilight sky, fairy sparkles, parchment, gold filigree
+   and a shimmer of unicorn colours. Applied when <html data-theme="enchanted">. ===== */
+[data-theme=enchanted]{
+  color-scheme:dark;
+  --bg:#1d1440;--ink:#3a2514;--panel:#fbf3dd;--soft:#7a5c3e;
+  --gold:#e8c063;--gold-deep:#b8892f;--moss:#1f5c46;--violet:#5b3fa8;--ok:#2f7d4f;--red:#b23a48;
+  --sky:#e9e2ff;--sky-soft:#c9bdf2;
+  --shimmer:linear-gradient(110deg,#ffd1f0,#e0c8ff 30%,#c4f2ff 60%,#d9ffd6 85%,#fff1c2);
+}
+[data-theme=enchanted] body{
+  font-family:"Alegreya Sans",system-ui,sans-serif;font-size:17px;color:var(--sky);
+  background:var(--bg);
+  background-image:
+    radial-gradient(1.5px 1.5px at 30px 40px,#fff6d0,transparent),
+    radial-gradient(1px 1px at 110px 140px,#fff,transparent),
+    radial-gradient(2px 2px at 190px 70px,rgba(255,236,170,.9),transparent),
+    radial-gradient(1px 1px at 260px 210px,#ffe1f5,transparent),
+    radial-gradient(1.5px 1.5px at 70px 250px,#d8ccff,transparent),
+    radial-gradient(1px 1px at 300px 30px,#fff,transparent),
+    radial-gradient(ellipse at 50% -20%,rgba(255,190,240,.30),transparent 60%),
+    radial-gradient(ellipse at 100% 60%,rgba(120,220,255,.14),transparent 50%),
+    linear-gradient(180deg,#2a1c5c 0%,#1d1440 45%,#12301f 100%);
+  background-size:330px 290px,330px 290px,330px 290px,330px 290px,330px 290px,330px 290px,100% 100%,100% 100%,100% 100%;
+  background-attachment:fixed;
+}
+[data-theme=enchanted] h1{font:700 clamp(36px,8.5vw,60px)/1.1 "Cinzel Decorative",serif;color:var(--gold);letter-spacing:.02em;text-shadow:0 0 14px rgba(255,214,120,.45),0 2px 0 #6b4a12;transform:none}
+[data-theme=enchanted] h1::after{content:"";display:block;width:min(260px,70%);height:10px;margin-top:6px;background:
+  radial-gradient(circle,var(--gold) 2.5px,transparent 3px) center/14px 10px no-repeat,
+  linear-gradient(90deg,transparent,var(--gold) 20%,var(--gold) 80%,transparent) center/100% 1.5px no-repeat}
+[data-theme=enchanted] button{font-family:"Cinzel",serif;font-weight:700;font-size:15px;letter-spacing:.03em;color:var(--ink);background:#fff9ea;border:2px solid var(--gold-deep);border-radius:999px;box-shadow:0 2px 0 var(--gold-deep),0 0 0 3px rgba(232,192,99,.18)}
+[data-theme=enchanted] button:active{transform:translateY(2px);box-shadow:0 0 0 var(--gold-deep)}
+[data-theme=enchanted] button.on,[data-theme=enchanted] button[aria-pressed=true]{color:#3b1f5e;background:var(--shimmer);border-color:#fff;box-shadow:0 0 12px rgba(255,220,255,.7),0 2px 0 var(--violet)}
+[data-theme=enchanted] button.go{color:#fff;background:var(--moss);border-color:var(--gold);box-shadow:0 2px 0 #0f3326,0 0 10px rgba(232,192,99,.45)}
+[data-theme=enchanted] nav button{color:var(--sky);background:rgba(40,26,90,.75);border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,192,99,.12)}
+[data-theme=enchanted] nav button[aria-selected=true]{color:#3b1f5e;background:var(--shimmer);border-color:#fff;box-shadow:0 0 16px rgba(255,220,255,.8)}
+[data-theme=enchanted] #bt{color:#fff;background:var(--violet);border-color:var(--gold);box-shadow:0 0 12px rgba(180,150,255,.6)}
+[data-theme=enchanted] #st{color:var(--sky);background:rgba(40,26,90,.75);border:1px solid var(--gold);font-family:"Cinzel",serif;font-size:13px}
+[data-theme=enchanted] #st.ok{color:#9dffc0}[data-theme=enchanted] #st.bad{color:#ffb3c0}
+[data-theme=enchanted] select,[data-theme=enchanted] textarea,[data-theme=enchanted] input[type=text],[data-theme=enchanted] input[type=search],[data-theme=enchanted] input[type=file]{color:var(--ink);background:#fffdf5;border:1.5px solid var(--gold-deep);border-radius:12px}
+[data-theme=enchanted] input[type=range]{accent-color:var(--violet)}
+[data-theme=enchanted] label.check input{accent-color:var(--moss)}
+[data-theme=enchanted] label{font-family:"Cinzel",serif;font-size:13px;letter-spacing:.04em;color:var(--ink)}
+[data-theme=enchanted] label.check{font-family:"Alegreya Sans",sans-serif;font-size:17px;letter-spacing:0}
+[data-theme=enchanted] .tools,[data-theme=enchanted] .place{color:var(--ink);background:var(--panel) radial-gradient(ellipse at 50% 0%,#fffaf0,transparent 70%);border:2px solid var(--gold);border-radius:22px;box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px var(--gold-deep),0 0 24px rgba(255,214,150,.25)}
+[data-theme=enchanted] .tools .note,[data-theme=enchanted] .place .note{color:var(--soft)}
+[data-theme=enchanted] .hint{color:var(--sky-soft)}
+[data-theme=enchanted] .paper{border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(29,20,64,.9),0 0 0 5px var(--gold-deep),0 0 30px rgba(255,200,255,.35)}
+[data-theme=enchanted] .results button{font-family:"Alegreya Sans",sans-serif;font-weight:500;font-size:17px;letter-spacing:0}
+[data-theme=enchanted] button.small,[data-theme=enchanted] .chips button{font-size:13px}
+[data-theme=enchanted] .bar{background:linear-gradient(180deg,#163f30,#0e2a20);border-top:2px solid var(--gold);box-shadow:0 -8px 30px rgba(232,192,99,.15)}
+[data-theme=enchanted] #pr{color:#3b1f5e;background:var(--shimmer);border-color:#fff;box-shadow:0 0 16px rgba(255,220,255,.8)}
+[data-theme=enchanted] .bar label,[data-theme=enchanted] .bar summary,[data-theme=enchanted] .bar .note,[data-theme=enchanted] .bar label.check{color:#f3e7c4}
+[data-theme=enchanted] pre{color:var(--ink);background:#fffdf5;border:1px solid var(--gold-deep)}
+[data-theme=enchanted] :focus-visible{outline-color:#fff}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Nina’s Magic Printer</h1>
+    <div class="conn"><button id="bt">Connect printer</button><span id="st" role="status">Not connected</span></div>
+  </header>
+  <nav id="tabs">
+    <button data-t="draw">Draw</button>
+    <button data-t="text">Text</button>
+    <button data-t="photo">Photo</button>
+    <button data-t="songs">Songs &amp; poems</button>
+    <button data-t="recipe">Recipes</button>
+    <button data-t="puzzle">Puzzles</button>
+  </nav>
+</div>
+
+<main class="wrap">
+
+  <!-- DRAW -->
+  <section id="draw" class="pane">
+    <div class="tools">
+      <div class="seg">
+        <button id="un">Undo</button>
+        <button id="cl">Clear</button>
+        <button id="lg">Longer</button>
+      </div>
+      <div class="seg" id="modes">
+        <button data-m="pen" aria-pressed="true">Pen</button>
+        <button data-m="words" aria-pressed="false">Words</button>
+        <button data-m="stickers" aria-pressed="false">Stickers</button>
+        <button data-m="figures" aria-pressed="false">Figures</button>
+      </div>
+
+      <div data-mode="pen">
+        <label for="pen">Pen size <span id="pens"></span></label>
+        <input id="pen" type="range" min="0" max="100" value="18">
+        <label>Brush</label>
+        <div id="brushes" class="swatches" role="group" aria-label="Brush pattern"></div>
+        <div class="row" style="align-items:center">
+          <button id="er" aria-pressed="false">Eraser</button>
+          <select id="bsz" aria-label="Pattern size" style="flex:1;width:auto"><option value="1">Small pattern</option><option value="2" selected>Medium pattern</option><option value="3">Large pattern</option></select>
+        </div>
+        <p class="note">Pattern brushes paint a hidden pattern into the paper, like scratch art. What you see is what prints: black ink only.</p>
+      </div>
+
+      <div data-mode="words" hidden>
+        <label for="dt">Words to place</label>
+        <textarea id="dt" rows="2" placeholder="Happy birthday!"></textarea>
+        <div class="two">
+          <div><label for="dtf">Font</label><select id="dtf"></select></div>
+          <div><label for="dal">Line up</label><select id="dal"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
+        </div>
+        <div class="row"><button id="dta" class="go">Place words</button></div>
+        <p class="note">Long words wrap onto new lines to fit the paper. Use Size to make the letters bigger or smaller.</p>
+      </div>
+
+      <div data-mode="stickers" hidden>
+        <form id="skf" class="search" style="margin-top:14px"><input id="sq" type="search" placeholder="Search: cat, dragon, snowflake…" aria-label="Search stickers" autocomplete="off"><button>Search</button></form>
+        <div id="chips" class="chips"></div>
+        <div id="sres" class="stickers"></div>
+        <p class="note" id="smsg">Stickers come from Iconify’s free, open icon collections.</p>
+      </div>
+      <div data-mode="figures" hidden>
+        <div class="two">
+          <div><label for="fst">Style</label><select id="fst"><option value="kid">Kid</option><option value="doll">Mannequin</option></select></div>
+          <div class="kidonly"><label for="fha">Hair</label><select id="fha"><option value="short">Short</option><option value="long">Long</option><option value="ponytail">Ponytail</option><option value="pigtails">Pigtails</option><option value="bun">Bun</option><option value="none">None</option></select></div>
+        </div>
+        <div class="kidonly"><label for="fou">Outfit</label><select id="fou"><option value="dress">Dress</option><option value="shirt">Striped shirt &amp; pants</option><option value="cape">Hero cape</option></select></div>
+        <label>Pose</label>
+        <div id="fposes" class="chips" style="margin-top:4px"></div>
+        <div class="row"><button id="fadd" class="go">Add figure</button></div>
+        <p class="note">Drag the red dots to pose. Elbows and knees bend; hands and feet pull the whole arm or leg; the blue hip dot (or the body) moves the figure. Then tap Stamp it, and add another figure to build a scene.</p>
+      </div>
+      <p class="note">Print and save are at the bottom of the page.</p>
+    </div>
+    <div class="pw">
+      <div class="place" id="place" hidden>
+        <label for="ssz">Size</label><input id="ssz" type="range" min="8" max="100" value="45">
+        <label for="srt">Turn</label><input id="srt" type="range" min="-180" max="180" value="0">
+        <div class="row"><button id="sok" class="go">Stamp it</button><button id="sfl">Flip</button><button id="sno">Cancel</button></div>
+        <p class="note">Drag it on the paper to move it.</p>
+      </div>
+      <div class="paper"><div class="cv"><canvas id="dc"></canvas><canvas id="ov"></canvas></div></div>
+      <p class="hint">To scroll, swipe beside the paper or use two fingers on it.</p>
+    </div>
+  </section>
+
+  <!-- TEXT -->
+  <section id="text" class="pane" hidden>
+    <div class="tools">
+      <label for="tx">Text</label>
+      <textarea id="tx" rows="8" style="min-height:200px">Type anything here.
+
+It wraps to fit the paper.</textarea>
+      <div class="two">
+        <div><label for="tf">Font</label><select id="tf" class="fonts"></select></div>
+        <div><label for="ta">Align</label><select id="ta"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></div>
+      </div>
+      <label for="ts">Size</label><input id="ts" type="range" min="14" max="72" value="30">
+      <label for="tl">Line spacing</label><input id="tl" type="range" min="1" max="2" step="0.05" value="1.25">
+      <label class="check"><input id="tb" type="checkbox"> Bold</label>
+      <label class="check"><input id="tz" type="checkbox"> Make the first line a big title</label>
+      <p class="note">Looking for songs or poems? Try the Songs tab.</p>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="tc"></canvas></div></div>
+  </section>
+
+  <!-- PHOTO -->
+  <section id="photo" class="pane" hidden>
+    <div class="tools">
+      <label for="pf">Choose a photo or picture</label>
+      <input id="pf" type="file" accept="image/*">
+      <label for="pm">Style</label>
+      <select id="pm">
+        <option value="dither">Photo (dotted shading)</option>
+        <option value="sketch">Sketch (outlines)</option>
+        <option value="threshold">Bold (pure black &amp; white)</option>
+      </select>
+      <label for="pb">Brightness</label><input id="pb" type="range" min="-100" max="100" value="15">
+      <label for="pc">Contrast</label><input id="pc" type="range" min="-100" max="100" value="10">
+      <label for="pt">Detail / darkness</label><input id="pt" type="range" min="40" max="220" value="128">
+      <label class="check"><input id="pr90" type="checkbox"> Turn sideways (bigger print of wide photos)</label>
+      <div class="row"><button id="p2d">Draw on it</button></div>
+      <p class="note">Great for comics: send a panel to Draw, white out the speech bubbles with the eraser, then use Words to write new ones. Thermal paper prints darker than screens, so a little extra brightness helps.</p>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="pcv"></canvas></div></div>
+  </section>
+
+  <!-- SONGS & POEMS -->
+  <section id="songs" class="pane" hidden>
+    <div class="tools">
+      <label for="lq">Find a song or poem</label>
+      <form id="lf" class="search"><input id="lq" type="search" placeholder="carol, snow, Dickinson, moon…" autocomplete="off"><button>Find</button></form>
+      <div id="lchips" class="chips"></div>
+      <div id="lres" class="results"></div>
+      <p class="note" id="lmsg">Classic carols, kids’ songs and poems that are free to use.</p>
+      <div class="two">
+        <div><label for="sgf">Font</label><select id="sgf" class="fonts"></select></div>
+        <div><label for="sgs">Size</label><input id="sgs" type="range" min="14" max="44" value="22"></div>
+      </div>
+      <div class="row"><button id="sg2t">Edit in Text tab</button></div>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="sgc"></canvas></div></div>
+  </section>
+
+  <!-- RECIPES -->
+  <section id="recipe" class="pane" hidden>
+    <div class="tools">
+      <label for="rq">Find a recipe</label>
+      <form id="rf" class="search"><input id="rq" type="search" placeholder="pancakes, cake, soup, banana…" autocomplete="off"><button>Find</button></form>
+      <div id="rchips" class="chips"></div>
+      <div class="row"><button id="rrand">Surprise me</button></div>
+      <div id="rres" class="results"></div>
+      <label class="check"><input id="rpic" type="checkbox" checked> Include the photo</label>
+      <label class="check"><input id="rbox" type="checkbox" checked> Checkboxes next to ingredients</label>
+      <p class="note" id="rmsg">Recipes come from TheMealDB, a free recipe collection. Search by a dish or by an ingredient you have.</p>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="rc"></canvas></div></div>
+  </section>
+
+  <!-- PUZZLES & GAMES -->
+  <section id="puzzle" class="pane" hidden>
+    <div class="tools">
+      <label for="zy">Make a…</label>
+      <select id="zy">
+        <option value="words">Word search</option>
+        <option value="maze">Maze</option>
+        <option value="bingo">Bingo cards</option>
+        <option value="riddles">Riddles</option>
+        <option value="math">Math problems</option>
+        <option value="games">Game rules</option>
+      </select>
+      <div id="ztw"><label for="zt">Title (optional)</label><input id="zt" type="text" placeholder="Optional"></div>
+
+      <div data-z="words">
+        <label for="zw">Words to hide (commas or one per line)</label>
+        <textarea id="zw" rows="4">snow, sled, mitten, cocoa, star, gift, candle, cookie, reindeer, scarf, bell, winter</textarea>
+        <label for="zn">Grid size</label>
+        <select id="zn"><option value="9">Small</option><option value="12" selected>Medium</option><option value="15">Large</option></select>
+        <label class="check"><input id="zh" type="checkbox"> Harder: diagonals and backwards words</label>
+      </div>
+      <div data-z="maze" hidden>
+        <div class="two">
+          <div><label for="zm">Difficulty</label><select id="zm"><option value="8">Easy</option><option value="12" selected>Medium</option><option value="18">Hard</option><option value="26">Very hard</option></select></div>
+          <div><label for="zms">Style</label><select id="zms"><option value="branchy" selected>Branchy</option><option value="loops">With shortcuts</option><option value="winding">Winding</option></select></div>
+        </div>
+        <p class="note">Branchy has lots of forks. With shortcuts has more than one way through. Winding has long twisty corridors.</p>
+      </div>
+      <div data-z="bingo" hidden>
+        <label for="zb">Squares (one per line, at least 24)</label>
+        <textarea id="zb" rows="6">Red car
+Cow
+Horse
+Bridge
+Stop sign
+Water tower
+Motorcycle
+School bus
+Gas station
+Dog in a car
+Train
+Flag
+Airplane
+Bird on a wire
+Police car
+Tractor
+Red barn
+Far-away license plate
+Someone singing
+Ice cream sign
+Road work
+Windmill
+River
+Yellow car
+Funny billboard
+Truck with a trailer
+Cloud shaped like an animal
+Bicycle
+Deer
+Pickup truck</textarea>
+        <div class="two">
+          <div><label for="zk">How many cards</label><select id="zk"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+        </div>
+        <label class="check"><input id="zf" type="checkbox" checked> Free space in the middle</label>
+      </div>
+      <div data-z="riddles" hidden>
+        <label for="zrc">How many riddles</label>
+        <select id="zrc"><option>3</option><option>5</option><option>8</option></select>
+      </div>
+      <div data-z="math" hidden>
+        <label for="zop">Kind of problems</label>
+        <select id="zop"><option value="add">Addition</option><option value="sub">Subtraction</option><option value="mul">Multiplication</option><option value="div">Division</option><option value="mixed">Mixed (all four)</option><option value="word">Word problems</option></select>
+        <div class="two">
+          <div><label for="zl">Difficulty</label><select id="zl"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option><option value="3">Very hard</option></select></div>
+          <div><label for="zmc">How many</label><select id="zmc"><option>5</option><option>10</option></select></div>
+        </div>
+      </div>
+      <div data-z="games" hidden>
+        <label for="gq">Find a game</label>
+        <input id="gq" type="search" placeholder="tag, cards, quiet…" autocomplete="off">
+        <div id="gtags" class="chips"></div>
+        <div id="gres" class="results"></div>
+      </div>
+
+      <label class="check" id="zaw"><input id="za" type="checkbox"> Show answers (to print an answer key)</label>
+      <label class="check" id="zuw" hidden><input id="zu" type="checkbox" checked> Answers upside down at the bottom</label>
+      <div class="row"><button id="znew" class="go">New puzzle</button></div>
+      <p class="note" id="zmsg"></p>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="zc"></canvas></div></div>
+  </section>
+</main>
+
+<div class="bar"><div class="wrap">
+  <button id="pr">Print</button>
+  <button id="sv">Save picture</button>
+  <progress id="pg" value="0" max="1" hidden></progress>
+  <details>
+    <summary>Printer settings</summary>
+    <div class="settings">
+      <div><label for="th">Look</label><select id="th"><option value="galaxy">Galaxy</option><option value="enchanted">Enchanted</option><option value="cereal">Cereal box</option></select></div>
+      <div><label for="sw">Paper width</label><select id="sw"><option value="384">58 mm (2 in)</option><option value="576">80 mm (3 in)</option></select></div>
+      <div><label for="sf">Blank space after</label><select id="sf"><option value="2">Short</option><option value="6" selected>Medium</option><option value="10">Long</option></select></div>
+      <div><label for="cu">Cut paper when done</label><select id="cu"><option value="full" selected>Yes, full cut</option><option value="partial">Yes, partial cut</option><option value="off">No</option></select></div>
+      <div><label for="conn">Connection</label><select id="conn"><option value="auto">Automatic</option><option value="bt">Bluetooth (this device)</option><option value="server">Home print server</option></select></div>
+      <div><label for="sc">Send speed</label><select id="sc"><option value="turbo">Turbo</option><option value="fast" selected>Fast</option><option value="normal">Normal</option><option value="safe">Slow, safest</option></select></div>
+      <label class="check wide"><input id="bf" type="checkbox" checked> Store pictures in the printer first, then print (smoother; turn off if prints come out blank)</label>
+      <button id="tp">Test print</button>
+    </div>
+    <p class="note">If prints come out garbled, have missing strips or stop partway, pick a slower send speed or the 58 mm width.</p>
+  </details>
+  <details>
+    <summary>Connection log</summary>
+    <pre id="log" aria-live="polite"></pre>
+    <button id="cp" class="small">Copy log</button>
+  </details>
+</div></div>
+
+<script>/* data/songs.js */
+/* Public-domain songs (all published before 1929). Title on the first line. */
+const SONGS=[
+["Jingle Bells","James Lord Pierpont, 1857",`Dashing through the snow
+In a one-horse open sleigh,
+O'er the fields we go,
+Laughing all the way.
+Bells on bobtail ring,
+Making spirits bright;
+What fun it is to ride and sing
+A sleighing song tonight!
+
+Jingle bells, jingle bells,
+Jingle all the way!
+Oh, what fun it is to ride
+In a one-horse open sleigh, hey!
+Jingle bells, jingle bells,
+Jingle all the way!
+Oh, what fun it is to ride
+In a one-horse open sleigh!`],
+["Deck the Halls","Traditional",`Deck the halls with boughs of holly,
+Fa la la la la, la la la la.
+'Tis the season to be jolly,
+Fa la la la la, la la la la.
+Don we now our gay apparel,
+Fa la la, la la la, la la la.
+Troll the ancient Yule-tide carol,
+Fa la la la la, la la la la.
+
+See the blazing Yule before us,
+Fa la la la la, la la la la.
+Strike the harp and join the chorus,
+Fa la la la la, la la la la.
+Follow me in merry measure,
+Fa la la, la la la, la la la.
+While I tell of Yule-tide treasure,
+Fa la la la la, la la la la.`],
+["We Wish You a Merry Christmas","Traditional",`We wish you a merry Christmas,
+We wish you a merry Christmas,
+We wish you a merry Christmas
+And a happy New Year!
+
+Good tidings we bring
+To you and your kin;
+Good tidings for Christmas
+And a happy New Year!`],
+["Joy to the World","Isaac Watts, 1719",`Joy to the world, the Lord is come!
+Let earth receive her King;
+Let every heart prepare Him room,
+And heaven and nature sing,
+And heaven and nature sing,
+And heaven, and heaven, and nature sing.
+
+Joy to the earth, the Savior reigns!
+Let men their songs employ;
+While fields and floods, rocks, hills and plains
+Repeat the sounding joy,
+Repeat the sounding joy,
+Repeat, repeat, the sounding joy.`],
+["Silent Night","Joseph Mohr, tr. John Freeman Young",`Silent night, holy night,
+All is calm, all is bright
+Round yon Virgin Mother and Child.
+Holy Infant so tender and mild,
+Sleep in heavenly peace,
+Sleep in heavenly peace.`],
+["Up on the Housetop","Benjamin Hanby, 1864",`Up on the housetop reindeer pause,
+Out jumps good old Santa Claus;
+Down through the chimney with lots of toys,
+All for the little ones' Christmas joys.
+
+Ho, ho, ho! Who wouldn't go?
+Ho, ho, ho! Who wouldn't go?
+Up on the housetop, click, click, click,
+Down through the chimney with good Saint Nick.`],
+["Jolly Old Saint Nicholas","Traditional, 1865",`Jolly old Saint Nicholas,
+Lean your ear this way!
+Don't you tell a single soul
+What I'm going to say;
+Christmas Eve is coming soon;
+Now, you dear old man,
+Whisper what you'll bring to me;
+Tell me if you can.`],
+["Auld Lang Syne","Robert Burns, 1788",`Should auld acquaintance be forgot,
+And never brought to mind?
+Should auld acquaintance be forgot,
+And auld lang syne?
+
+For auld lang syne, my dear,
+For auld lang syne,
+We'll take a cup o' kindness yet,
+For auld lang syne.`],
+["Twinkle, Twinkle, Little Star","Jane Taylor, 1806",`Twinkle, twinkle, little star,
+How I wonder what you are!
+Up above the world so high,
+Like a diamond in the sky.
+Twinkle, twinkle, little star,
+How I wonder what you are!`],
+["Row, Row, Row Your Boat","Traditional",`Row, row, row your boat,
+Gently down the stream.
+Merrily, merrily, merrily, merrily,
+Life is but a dream.`],
+["Mary Had a Little Lamb","Sarah Josepha Hale, 1830",`Mary had a little lamb,
+Its fleece was white as snow;
+And everywhere that Mary went,
+The lamb was sure to go.
+
+It followed her to school one day,
+Which was against the rule;
+It made the children laugh and play
+To see a lamb at school.`],
+["The Itsy Bitsy Spider","Traditional",`The itsy bitsy spider
+Climbed up the water spout.
+Down came the rain
+And washed the spider out.
+Out came the sun
+And dried up all the rain,
+And the itsy bitsy spider
+Climbed up the spout again.`],
+["This Old Man","Traditional",`This old man, he played one,
+He played knick-knack on my thumb;
+With a knick-knack paddywhack,
+Give a dog a bone,
+This old man came rolling home.
+
+This old man, he played two,
+He played knick-knack on my shoe;
+With a knick-knack paddywhack,
+Give a dog a bone,
+This old man came rolling home.`],
+["Oh My Darling, Clementine","Traditional, 1884",`In a cavern, in a canyon,
+Excavating for a mine,
+Dwelt a miner, forty-niner,
+And his daughter Clementine.
+
+Oh my darling, oh my darling,
+Oh my darling Clementine,
+You are lost and gone forever,
+Dreadful sorry, Clementine.`],
+["Home on the Range","Brewster Higley, 1873",`Oh, give me a home where the buffalo roam,
+Where the deer and the antelope play,
+Where seldom is heard a discouraging word,
+And the skies are not cloudy all day.
+
+Home, home on the range,
+Where the deer and the antelope play;
+Where seldom is heard a discouraging word,
+And the skies are not cloudy all day.`],
+["Take Me Out to the Ball Game","Jack Norworth, 1908",`Take me out to the ball game,
+Take me out with the crowd;
+Buy me some peanuts and Cracker Jack,
+I don't care if I never get back.
+Let me root, root, root for the home team,
+If they don't win, it's a shame.
+For it's one, two, three strikes, you're out,
+At the old ball game.`],
+["She'll Be Coming 'Round the Mountain","Traditional",`She'll be coming 'round the mountain when she comes,
+She'll be coming 'round the mountain when she comes,
+She'll be coming 'round the mountain,
+She'll be coming 'round the mountain,
+She'll be coming 'round the mountain when she comes.
+
+She'll be driving six white horses when she comes,
+She'll be driving six white horses when she comes,
+She'll be driving six white horses,
+She'll be driving six white horses,
+She'll be driving six white horses when she comes.`],
+["Old MacDonald Had a Farm","Traditional",`Old MacDonald had a farm,
+E-I-E-I-O!
+And on that farm he had a cow,
+E-I-E-I-O!
+With a moo moo here,
+And a moo moo there,
+Here a moo, there a moo,
+Everywhere a moo moo.
+Old MacDonald had a farm,
+E-I-E-I-O!`]
+];
+SONGS.push(
+["Good King Wenceslas","John Mason Neale, 1853",`Good King Wenceslas looked out
+On the feast of Stephen,
+When the snow lay round about,
+Deep and crisp and even;
+Brightly shone the moon that night,
+Though the frost was cruel,
+When a poor man came in sight,
+Gathering winter fuel.`],
+["O Come, All Ye Faithful","tr. Frederick Oakeley, 1841",`O come, all ye faithful,
+Joyful and triumphant,
+O come ye, O come ye to Bethlehem;
+Come and behold Him,
+Born the King of angels;
+O come, let us adore Him,
+O come, let us adore Him,
+O come, let us adore Him,
+Christ the Lord.`],
+["Hark! The Herald Angels Sing","Charles Wesley, 1739",`Hark! the herald angels sing,
+"Glory to the newborn King;
+Peace on earth, and mercy mild,
+God and sinners reconciled!"
+Joyful, all ye nations, rise,
+Join the triumph of the skies;
+With th' angelic host proclaim,
+"Christ is born in Bethlehem!"
+Hark! the herald angels sing,
+"Glory to the newborn King!"`],
+["The First Noel","Traditional",`The first Noel the angel did say
+Was to certain poor shepherds in fields as they lay;
+In fields where they lay keeping their sheep,
+On a cold winter's night that was so deep.
+
+Noel, Noel, Noel, Noel,
+Born is the King of Israel.`],
+["Away in a Manger","Traditional, 1885",`Away in a manger, no crib for a bed,
+The little Lord Jesus laid down His sweet head.
+The stars in the bright sky looked down where He lay,
+The little Lord Jesus asleep on the hay.
+
+The cattle are lowing, the baby awakes,
+But little Lord Jesus, no crying He makes.
+I love Thee, Lord Jesus! Look down from the sky,
+And stay by my cradle till morning is nigh.`],
+["O Little Town of Bethlehem","Phillips Brooks, 1868",`O little town of Bethlehem,
+How still we see thee lie!
+Above thy deep and dreamless sleep
+The silent stars go by;
+Yet in thy dark streets shineth
+The everlasting Light;
+The hopes and fears of all the years
+Are met in thee tonight.`],
+["God Rest Ye Merry, Gentlemen","Traditional",`God rest ye merry, gentlemen,
+Let nothing you dismay,
+Remember Christ our Saviour
+Was born on Christmas Day,
+To save us all from Satan's power
+When we were gone astray;
+O tidings of comfort and joy,
+Comfort and joy,
+O tidings of comfort and joy.`],
+["It Came Upon the Midnight Clear","Edmund Sears, 1849",`It came upon the midnight clear,
+That glorious song of old,
+From angels bending near the earth
+To touch their harps of gold:
+"Peace on the earth, good will to men,
+From heaven's all-gracious King."
+The world in solemn stillness lay
+To hear the angels sing.`],
+["We Three Kings","John Henry Hopkins Jr., 1857",`We three kings of Orient are;
+Bearing gifts we traverse afar,
+Field and fountain, moor and mountain,
+Following yonder star.
+
+O star of wonder, star of night,
+Star with royal beauty bright,
+Westward leading, still proceeding,
+Guide us to thy perfect light.`],
+["Angels We Have Heard on High","tr. James Chadwick, 1862",`Angels we have heard on high,
+Sweetly singing o'er the plains,
+And the mountains in reply
+Echoing their joyous strains.
+
+Gloria in excelsis Deo!
+Gloria in excelsis Deo!`],
+["O Holy Night","tr. John Sullivan Dwight, 1855",`O holy night! The stars are brightly shining,
+It is the night of our dear Saviour's birth.
+Long lay the world in sin and error pining,
+Till He appeared and the soul felt its worth.
+A thrill of hope, the weary world rejoices,
+For yonder breaks a new and glorious morn.
+Fall on your knees! O hear the angel voices!
+O night divine, O night when Christ was born;
+O night divine, O night, O night divine!`],
+["The Twelve Days of Christmas","Traditional",`On the twelfth day of Christmas,
+My true love gave to me:
+Twelve drummers drumming,
+Eleven pipers piping,
+Ten lords a-leaping,
+Nine ladies dancing,
+Eight maids a-milking,
+Seven swans a-swimming,
+Six geese a-laying,
+Five gold rings,
+Four calling birds,
+Three French hens,
+Two turtle doves,
+And a partridge in a pear tree.`],
+["Here We Come A-wassailing","Traditional",`Here we come a-wassailing
+Among the leaves so green;
+Here we come a-wand'ring
+So fair to be seen.
+
+Love and joy come to you,
+And to you your wassail too;
+And God bless you and send you a happy New Year,
+And God send you a happy New Year.`],
+["I Saw Three Ships","Traditional",`I saw three ships come sailing in,
+On Christmas Day, on Christmas Day,
+I saw three ships come sailing in,
+On Christmas Day in the morning.
+
+And what was in those ships all three,
+On Christmas Day, on Christmas Day?
+And what was in those ships all three,
+On Christmas Day in the morning?`],
+["What Child Is This?","William Chatterton Dix, 1865",`What Child is this who, laid to rest,
+On Mary's lap is sleeping?
+Whom angels greet with anthems sweet,
+While shepherds watch are keeping?
+This, this is Christ the King,
+Whom shepherds guard and angels sing;
+Haste, haste, to bring Him laud,
+The Babe, the Son of Mary.`],
+["Ding Dong Merrily on High","George Ratcliffe Woodward, 1924",`Ding dong merrily on high,
+In heav'n the bells are ringing:
+Ding dong! verily the sky
+Is riv'n with angel singing.
+Gloria, Hosanna in excelsis!
+Gloria, Hosanna in excelsis!`],
+["O Christmas Tree","Traditional",`O Christmas tree, O Christmas tree,
+How lovely are thy branches!
+O Christmas tree, O Christmas tree,
+How lovely are thy branches!
+Not only green when summer's here,
+But also when 'tis cold and drear.
+O Christmas tree, O Christmas tree,
+How lovely are thy branches!`],
+["Go Tell It on the Mountain","African American spiritual",`Go, tell it on the mountain,
+Over the hills and everywhere;
+Go, tell it on the mountain
+That Jesus Christ is born.
+
+While shepherds kept their watching
+O'er silent flocks by night,
+Behold throughout the heavens
+There shone a holy light.`],
+["Over the River and Through the Wood","Lydia Maria Child, 1844",`Over the river and through the wood,
+To Grandfather's house we go;
+The horse knows the way
+To carry the sleigh
+Through the white and drifted snow.
+
+Over the river and through the wood,
+Oh, how the wind does blow!
+It stings the toes
+And bites the nose,
+As over the ground we go.`],
+["London Bridge Is Falling Down","Traditional",`London Bridge is falling down,
+Falling down, falling down,
+London Bridge is falling down,
+My fair lady.
+
+Build it up with iron bars,
+Iron bars, iron bars,
+Build it up with iron bars,
+My fair lady.`],
+["Ring Around the Rosie","Traditional",`Ring around the rosie,
+A pocket full of posies,
+Ashes! Ashes!
+We all fall down!`],
+["Hickory Dickory Dock","Traditional",`Hickory, dickory, dock,
+The mouse ran up the clock.
+The clock struck one,
+The mouse ran down,
+Hickory, dickory, dock.`],
+["Humpty Dumpty","Traditional",`Humpty Dumpty sat on a wall,
+Humpty Dumpty had a great fall.
+All the king's horses and all the king's men
+Couldn't put Humpty together again.`],
+["Baa, Baa, Black Sheep","Traditional",`Baa, baa, black sheep,
+Have you any wool?
+Yes sir, yes sir,
+Three bags full;
+One for the master,
+And one for the dame,
+And one for the little boy
+Who lives down the lane.`],
+["Hey Diddle Diddle","Traditional",`Hey diddle diddle,
+The cat and the fiddle,
+The cow jumped over the moon;
+The little dog laughed
+To see such sport,
+And the dish ran away with the spoon.`],
+["Little Miss Muffet","Traditional",`Little Miss Muffet
+Sat on a tuffet,
+Eating her curds and whey;
+Along came a spider,
+Who sat down beside her
+And frightened Miss Muffet away.`],
+["Jack and Jill","Traditional",`Jack and Jill went up the hill
+To fetch a pail of water;
+Jack fell down and broke his crown,
+And Jill came tumbling after.`],
+["Hush, Little Baby","Traditional",`Hush, little baby, don't say a word,
+Mama's gonna buy you a mockingbird.
+And if that mockingbird won't sing,
+Mama's gonna buy you a diamond ring.
+And if that diamond ring turns brass,
+Mama's gonna buy you a looking glass.`],
+["Pop Goes the Weasel","Traditional",`All around the mulberry bush
+The monkey chased the weasel;
+The monkey thought 'twas all in fun,
+Pop! goes the weasel.
+
+A penny for a spool of thread,
+A penny for a needle,
+That's the way the money goes,
+Pop! goes the weasel.`],
+["The Farmer in the Dell","Traditional",`The farmer in the dell,
+The farmer in the dell,
+Hi-ho, the derry-o,
+The farmer in the dell.
+
+The farmer takes a wife,
+The farmer takes a wife,
+Hi-ho, the derry-o,
+The farmer takes a wife.`],
+["Here We Go Round the Mulberry Bush","Traditional",`Here we go round the mulberry bush,
+The mulberry bush, the mulberry bush,
+Here we go round the mulberry bush
+So early in the morning.
+
+This is the way we wash our clothes,
+Wash our clothes, wash our clothes,
+This is the way we wash our clothes
+So early Monday morning.`],
+["Pat-a-Cake","Traditional",`Pat-a-cake, pat-a-cake, baker's man,
+Bake me a cake as fast as you can;
+Roll it, and pat it, and mark it with B,
+And put it in the oven for baby and me.`],
+["Three Blind Mice","Traditional",`Three blind mice, three blind mice,
+See how they run, see how they run!
+They all ran after the farmer's wife,
+Who cut off their tails with a carving knife.
+Did you ever see such a sight in your life
+As three blind mice?`],
+["Rock-a-bye Baby","Traditional",`Rock-a-bye baby, on the treetop,
+When the wind blows, the cradle will rock;
+When the bough breaks, the cradle will fall,
+And down will come baby, cradle and all.`],
+["Are You Sleeping? (Frère Jacques)","Traditional",`Are you sleeping, are you sleeping,
+Brother John, Brother John?
+Morning bells are ringing,
+Morning bells are ringing,
+Ding, dang, dong,
+Ding, dang, dong.`],
+["Yankee Doodle","Traditional",`Yankee Doodle went to town
+A-riding on a pony,
+Stuck a feather in his cap
+And called it macaroni.
+
+Yankee Doodle, keep it up,
+Yankee Doodle dandy,
+Mind the music and the step,
+And with the girls be handy.`],
+["Skip to My Lou","Traditional",`Lost my partner, what'll I do?
+Lost my partner, what'll I do?
+Lost my partner, what'll I do?
+Skip to my Lou, my darling.
+
+Skip, skip, skip to my Lou,
+Skip, skip, skip to my Lou,
+Skip, skip, skip to my Lou,
+Skip to my Lou, my darling.`],
+["Old King Cole","Traditional",`Old King Cole was a merry old soul,
+And a merry old soul was he;
+He called for his pipe, and he called for his bowl,
+And he called for his fiddlers three.`],
+["Sing a Song of Sixpence","Traditional",`Sing a song of sixpence,
+A pocket full of rye;
+Four and twenty blackbirds
+Baked in a pie.
+When the pie was opened,
+The birds began to sing;
+Wasn't that a dainty dish
+To set before the king?`],
+["Pease Porridge Hot","Traditional",`Pease porridge hot,
+Pease porridge cold,
+Pease porridge in the pot,
+Nine days old.
+Some like it hot,
+Some like it cold,
+Some like it in the pot,
+Nine days old.`],
+["Bingo","Traditional",`There was a farmer had a dog,
+And Bingo was his name-o.
+B-I-N-G-O,
+B-I-N-G-O,
+B-I-N-G-O,
+And Bingo was his name-o!`],
+["Hot Cross Buns","Traditional",`Hot cross buns!
+Hot cross buns!
+One a penny, two a penny,
+Hot cross buns!`],
+["The Bear Went Over the Mountain","Traditional",`The bear went over the mountain,
+The bear went over the mountain,
+The bear went over the mountain,
+To see what he could see.
+
+And all that he could see,
+And all that he could see,
+Was the other side of the mountain,
+The other side of the mountain,
+The other side of the mountain,
+Was all that he could see.`],
+["I've Been Working on the Railroad","Traditional, 1894",`I've been working on the railroad,
+All the livelong day;
+I've been working on the railroad,
+Just to pass the time away.
+Can't you hear the whistle blowing?
+Rise up so early in the morn!
+Can't you hear the captain shouting,
+"Dinah, blow your horn!"`],
+["My Bonnie Lies Over the Ocean","Traditional",`My Bonnie lies over the ocean,
+My Bonnie lies over the sea;
+My Bonnie lies over the ocean,
+Oh, bring back my Bonnie to me.
+
+Bring back, bring back,
+Oh, bring back my Bonnie to me, to me;
+Bring back, bring back,
+Oh, bring back my Bonnie to me.`],
+["America the Beautiful","Katharine Lee Bates, 1910",`O beautiful for spacious skies,
+For amber waves of grain,
+For purple mountain majesties
+Above the fruited plain!
+America! America!
+God shed His grace on thee,
+And crown thy good with brotherhood
+From sea to shining sea!`],
+["Amazing Grace","John Newton, 1779",`Amazing grace! how sweet the sound,
+That saved a wretch like me!
+I once was lost, but now am found,
+Was blind, but now I see.
+
+'Twas grace that taught my heart to fear,
+And grace my fears relieved;
+How precious did that grace appear
+The hour I first believed!`],
+["Shenandoah","Traditional",`Oh Shenandoah, I long to see you,
+Away, you rolling river.
+Oh Shenandoah, I long to see you,
+Away, I'm bound away
+'Cross the wide Missouri.`],
+["Swing Low, Sweet Chariot","African American spiritual",`Swing low, sweet chariot,
+Coming for to carry me home;
+Swing low, sweet chariot,
+Coming for to carry me home.
+
+I looked over Jordan, and what did I see,
+Coming for to carry me home?
+A band of angels coming after me,
+Coming for to carry me home.`],
+["Down in the Valley","Traditional",`Down in the valley, the valley so low,
+Hang your head over, hear the wind blow.
+Hear the wind blow, dear, hear the wind blow;
+Hang your head over, hear the wind blow.`],
+["Daisy Bell (Bicycle Built for Two)","Harry Dacre, 1892",`Daisy, Daisy, give me your answer, do!
+I'm half crazy, all for the love of you!
+It won't be a stylish marriage,
+I can't afford a carriage,
+But you'll look sweet upon the seat
+Of a bicycle built for two!`],
+["Polly Wolly Doodle","Traditional",`Oh, I went down South
+For to see my Sal,
+Sing Polly wolly doodle all the day;
+My Sal, she is
+A spunky gal,
+Sing Polly wolly doodle all the day.
+
+Fare thee well, fare thee well,
+Fare thee well, my fairy fay,
+For I'm going to Louisiana
+For to see my Susyanna,
+Sing Polly wolly doodle all the day.`],
+["Simple Gifts","Joseph Brackett, 1848",`'Tis the gift to be simple, 'tis the gift to be free,
+'Tis the gift to come down where we ought to be,
+And when we find ourselves in the place just right,
+'Twill be in the valley of love and delight.
+
+When true simplicity is gained,
+To bow and to bend we shan't be ashamed,
+To turn, turn will be our delight,
+Till by turning, turning we come round right.`],
+["Oh! Susanna","Stephen Foster, 1848",`I come from Alabama
+With my banjo on my knee,
+I'm going to Louisiana,
+My true love for to see.
+
+Oh! Susanna,
+Oh, don't you cry for me,
+For I come from Alabama
+With my banjo on my knee.`],
+["Toyland","Glen MacDonough, 1903",`Toyland! Toyland!
+Little girl and boy land,
+While you dwell within it,
+You are ever happy then.
+
+Childhood's joyland,
+Mystic, merry Toyland!
+Once you pass its borders,
+You can ne'er return again.`]
+);
+</script>
+<script>/* data/games.js */
+/* Classic children's games. Rules written fresh for this app. */
+const GAMES=[
+{n:"Red Light, Green Light",t:["outdoor","active"],p:"3 or more",need:"Open space",how:["One player is the Stoplight and stands at the far end, facing away from everyone.","Everyone else lines up at the start line.","When the Stoplight calls \u201cGreen light!\u201d, players move toward them.","On \u201cRed light!\u201d the Stoplight spins around. Anyone caught moving goes back to the start.","The first player to tag the Stoplight wins and becomes the next Stoplight."]},
+{n:"Simon Says",t:["indoor","outdoor","party"],p:"3 or more",need:"Nothing",how:["One player is Simon and stands facing the group.","Simon gives orders like \u201cSimon says touch your nose.\u201d Everyone must do it.","If Simon gives an order without saying \u201cSimon says\u201d first, nobody should do it.","Anyone who follows a trick order, or misses a real one, sits down.","The last player standing becomes the next Simon."]},
+{n:"Duck, Duck, Goose",t:["outdoor","indoor","party","little ones"],p:"5 or more",need:"Room to run around a circle",how:["Everyone sits in a circle facing in. One player is It.","It walks around the outside, tapping heads and saying \u201cduck\u201d each time.","When It taps a head and says \u201cgoose\u201d, the Goose jumps up and chases It around the circle.","If It reaches the Goose\u2019s empty spot without being tagged, the Goose is the new It.","If the Goose tags It, It goes again."]},
+{n:"Hide and Seek",t:["indoor","outdoor"],p:"3 or more",need:"Good hiding places",how:["Pick a Seeker, who covers their eyes and counts out loud to 30 at home base.","Everyone else hides.","The Seeker calls \u201cReady or not, here I come!\u201d and starts looking.","Found players are out, or in some versions they race the Seeker back to base to be safe.","The first player found is the next Seeker."]},
+{n:"Sardines",t:["indoor","outdoor"],p:"4 or more",need:"Good hiding places",how:["This is hide and seek turned inside out. One player hides while everyone else counts to 50.","Everyone then searches separately.","When you find the hider, quietly squeeze into the hiding spot with them.","The hiding spot gets more and more crowded and giggly.","The last player to find the group hides first next round."]},
+{n:"Freeze Tag",t:["outdoor","active"],p:"4 or more",need:"Open space",how:["One player is It.","Anyone It tags must freeze in place with legs apart.","A free player can unfreeze someone by crawling between their legs, or by tagging them in an easier version.","It wins if everyone is frozen at once.","Take turns being It, or have two Its for a big group."]},
+{n:"Shadow Tag",t:["outdoor","active"],p:"3 or more",need:"A sunny day",how:["One player is It.","Instead of tagging people, It tags shadows by stepping on them.","Whoever\u2019s shadow gets stepped on becomes the new It.","Standing in the shade of a tree or wall keeps your shadow safe, but only for a count of five."]},
+{n:"What Time Is It, Mr. Fox?",t:["outdoor","active","little ones"],p:"4 or more",need:"Open space",how:["One player is Mr. Fox and stands at the far end with their back to everyone.","The others call out together: \u201cWhat time is it, Mr. Fox?\u201d","Mr. Fox answers with a time, like \u201cThree o\u2019clock!\u201d, and players take that many steps forward.","Whenever Mr. Fox likes, they answer \u201cDinner time!\u201d instead, turn, and chase everyone back to the start.","Anyone tagged becomes the next Mr. Fox."]},
+{n:"Mother, May I?",t:["outdoor","indoor","little ones"],p:"3 or more",need:"Open space",how:["One player is Mother and stands at the far end. Everyone else lines up.","Players take turns asking to move, like \u201cMother, may I take three giant steps?\u201d","Mother answers \u201cYes, you may\u201d or \u201cNo, you may not\u201d, or offers something else, like two baby steps.","Anyone who moves without asking \u201cMother, may I?\u201d goes back to the start.","The first player to reach Mother wins and becomes the next Mother."]},
+{n:"Red Rover",t:["outdoor","active"],p:"8 or more",need:"A big open space",how:["Make two teams. Each team holds hands in a line facing the other team.","One team calls: \u201cRed Rover, Red Rover, send Sam right over!\u201d","Sam runs at the other line and tries to break through a pair of held hands.","If Sam breaks through, Sam takes one of those players back to their own team. If not, Sam joins the line that held.","Keep going until one team has everyone. Play gently and keep arms low!"]},
+{n:"Capture the Flag",t:["outdoor","active"],p:"8 or more",need:"Two flags (bandanas work) and a big space",how:["Split into two teams and divide the space in half. Each team hides its flag on its own side.","Try to sneak to the other side, grab their flag, and carry it home.","If you\u2019re tagged on the other team\u2019s side, go to their jail.","A teammate can free you by tagging you in jail. You both walk back safely.","The first team to bring the other flag home wins."]},
+{n:"Kick the Can",t:["outdoor","active"],p:"5 or more",need:"An empty can",how:["Set the can in the middle of an open area. One player is It.","Someone kicks the can far away. While It runs to put it back, everyone hides.","It hunts for players. When It spots someone, It races back, taps the can, and calls their name. That player goes to jail by the can.","A free player can rescue everyone in jail by sneaking in and kicking the can.","It wins by catching everyone."]},
+{n:"Musical Chairs",t:["indoor","party"],p:"5 or more",need:"Chairs (one fewer than players) and music",how:["Set up chairs in a row, alternating which way they face. Use one fewer chair than there are players.","Play music while everyone walks around the chairs.","When the music stops, everyone scrambles to sit down.","The player left standing is out. Remove one chair.","Keep going until one player wins the last chair."]},
+{n:"Hot Potato",t:["indoor","outdoor","party","little ones"],p:"4 or more",need:"A ball or beanbag, and music",how:["Sit or stand in a circle.","Play music and pass the \u201chot potato\u201d around quickly, as if it\u2019s too hot to hold.","When the music stops, whoever is holding the potato is out.","The last player left wins."]},
+{n:"Telephone",t:["indoor","quiet","party"],p:"6 or more",need:"Nothing",how:["Sit in a line or circle.","The first player thinks of a sentence and whispers it once to the next player.","Each player whispers what they heard to the next, with no repeats allowed.","The last player says the sentence out loud.","Compare it with the original. It\u2019s usually hilariously different!"]},
+{n:"I Spy",t:["indoor","car","quiet","little ones"],p:"2 or more",need:"Nothing",how:["One player picks something everyone can see, but keeps it secret.","They say: \u201cI spy with my little eye something that is\u2026\u201d and give a clue, like a color or the letter it starts with.","Everyone else takes turns guessing.","Whoever guesses right picks the next thing."]},
+{n:"Twenty Questions",t:["indoor","car","quiet"],p:"2 or more",need:"Nothing",how:["One player thinks of a person, place, or thing.","The others ask yes-or-no questions to figure it out.","Count the questions. If nobody guesses within 20, the thinker wins.","A good first question is \u201cIs it alive?\u201d or \u201cIs it bigger than a bread box?\u201d"]},
+{n:"Charades",t:["indoor","party"],p:"4 or more",need:"Slips of paper with titles or words",how:["Split into two teams. Write movies, books, animals, or actions on slips of paper.","On your turn, draw a slip and act it out without talking or pointing at things.","Your team guesses within a time limit, like one minute.","Common signals: hold up fingers for the number of words, tug your ear for \u201csounds like.\u201d","Teams take turns. Score a point for each correct guess."]},
+{n:"Hangman (Word Guess)",t:["paper","quiet","car"],p:"2 or more",need:"Pencil and paper",how:["One player thinks of a word and draws a dash for each letter.","The others guess one letter at a time.","Correct letters get written on their dashes.","Each wrong letter adds a piece to a drawing, like a snowman. Six or seven wrong guesses finish the drawing.","Guess the word before the drawing is done to win."]},
+{n:"Tic-Tac-Toe",t:["paper","quiet","car","little ones"],p:"2",need:"Pencil and paper",how:["Draw a grid of two lines across and two lines down.","One player is X and the other is O. Take turns marking an empty square.","The first to get three in a row (across, down, or diagonal) wins.","If the grid fills with no winner, it\u2019s a tie, called a cat\u2019s game."]},
+{n:"Dots and Boxes",t:["paper","quiet"],p:"2 or more",need:"Pencil and paper",how:["Draw a grid of dots, like 5 rows of 5.","Take turns drawing one line between two dots next to each other.","If your line finishes a box, write your initial inside and take another turn.","When all lines are drawn, the player with the most boxes wins."]},
+{n:"Rock, Paper, Scissors",t:["indoor","outdoor","car","quiet"],p:"2",need:"Hands",how:["Both players shake a fist three times, saying \u201cRock, paper, scissors\u201d, then show a shape on \u201cshoot!\u201d","A fist is rock, a flat hand is paper, two fingers are scissors.","Rock crushes scissors, scissors cut paper, paper covers rock.","Same shapes means go again. Play best two out of three."]},
+{n:"Statues",t:["indoor","outdoor","party"],p:"3 or more",need:"Music (optional)",how:["One player is the Sculptor.","Everyone else dances, spins, or wiggles until the Sculptor calls \u201cFreeze!\u201d or the music stops.","Players freeze like statues in whatever pose they\u2019re in.","The Sculptor tries to make statues laugh or move, without touching them.","Anyone who moves is out. The last statue standing is the next Sculptor."]},
+{n:"Follow the Leader",t:["indoor","outdoor","little ones"],p:"3 or more",need:"Nothing",how:["Line up behind the Leader.","Everyone copies exactly what the Leader does: hopping, flapping arms, walking backwards, silly faces.","Anyone who doesn\u2019t copy correctly goes to the back of the line.","Switch leaders every few minutes."]},
+{n:"Fruit Basket Upset",t:["indoor","party"],p:"6 or more",need:"Chairs in a circle, one fewer than players",how:["Everyone sits in a circle except one player in the middle.","Go around giving each seated player a fruit name: apple, banana, or cherry.","The middle player calls a fruit. Everyone with that fruit must swap seats while the caller tries to grab one.","Whoever is left without a seat goes to the middle.","Calling \u201cFruit basket upset!\u201d means everyone switches."]},
+{n:"Blind Man\u2019s Buff",t:["indoor","party"],p:"5 or more",need:"A blindfold and a safe, clear room",how:["Blindfold one player and gently spin them around three times.","Everyone else moves around quietly, staying within the play area.","The blindfolded player tries to catch someone.","When they catch someone, they guess who it is by feeling their face or hair.","A correct guess makes that player the next one blindfolded."]},
+{n:"Marco Polo",t:["outdoor","active"],p:"3 or more",need:"A pool or open space",how:["One player is It and keeps their eyes closed.","It calls \u201cMarco!\u201d and everyone else must answer \u201cPolo!\u201d","It follows the voices and tries to tag someone.","Whoever is tagged becomes the new It.","For a twist, call \u201cFish out of water!\u201d if you suspect someone has left the pool."]},
+{n:"Four Square",t:["outdoor","active"],p:"4 or more",need:"A bouncy ball and chalk for a big square split into four",how:["Draw a large square split into four smaller squares, numbered 1 to 4. Square 4 is the King.","One player stands in each square. Extra players wait in line.","The King serves by bouncing the ball once in their square, then hitting it into another square.","Each player must let the ball bounce once in their square, then hit it into a different square.","Miss or hit out, and you go to the end of the line. Everyone moves up to fill the gap."]},
+{n:"Hopscotch",t:["outdoor","little ones"],p:"1 or more",need:"Chalk and a small stone",how:["Draw a hopscotch course of numbered boxes, 1 to 10, with some single boxes and some side-by-side pairs.","Toss your stone into box 1.","Hop through the course, skipping the box with your stone. Use one foot in single boxes and two feet in pairs.","Turn around at the end, hop back, and pick up your stone on the way.","Next turn, toss into box 2, and so on. Lose your turn if you step on a line or miss your box."]},
+{n:"Steal the Bacon",t:["outdoor","active","party"],p:"6 or more",need:"A beanbag or rag (the bacon)",how:["Make two teams in lines facing each other. Put the bacon in the middle.","Number the players on each team, so each team has a 1, 2, 3, and so on.","The caller shouts a number. Both players with that number run out.","Each tries to grab the bacon and get it back to their line without being tagged.","Score a point for a safe return, or for tagging the grabber."]},
+{n:"Ghost",t:["quiet","car"],p:"2 or more",need:"Nothing",how:["Players take turns saying one letter each, building toward a word.","Each letter must keep it possible to spell a real word.","If you finish a real word longer than three letters, you get a letter of G-H-O-S-T.","If you think someone has no real word in mind, challenge them. If they can\u2019t name one, they get the letter.","Spell all of GHOST and you\u2019re out."]},
+{n:"Two Truths and a Lie",t:["indoor","car","party","quiet"],p:"3 or more",need:"Nothing",how:["On your turn, say three things about yourself. Two are true and one is made up.","Everyone else guesses which one is the lie.","Reveal the answer. Score a point for each player you fooled."]},
+{n:"Heads Up, Seven Up",t:["indoor","party"],p:"10 or more",need:"Tables or desks",how:["Pick seven players to stand at the front. Everyone else puts their head down and holds up one thumb.","The seven sneak around, and each one gently presses down one thumb, then returns to the front.","Someone calls \u201cHeads up, seven up!\u201d and the tapped players stand.","Each tapped player guesses who tapped them. A right guess swaps them in."]},
+{n:"Wink Murder",t:["indoor","party","quiet"],p:"6 or more",need:"Slips of paper",how:["Secretly pick a Detective and a Winker. Fold slips with one marked W, then let the Detective identify themselves.","Everyone sits in a circle. The Winker kills players by winking at them secretly.","A winked-at player waits a moment, then dramatically \u201cdies\u201d and leaves the circle.","The Detective watches and gets three guesses to name the Winker.","The Winker wins if they get everyone before being caught."]},
+{n:"Sleeping Lions",t:["indoor","quiet","little ones"],p:"4 or more",need:"Floor space",how:["Everyone lies down very still as sleeping lions. One player is the Hunter.","The Hunter walks around trying to make lions move or laugh by telling jokes or making silly noises, without touching.","Any lion who moves or giggles becomes a Hunter too.","The last sleeping lion wins. A great game for calming down!"]},
+{n:"Doggy, Doggy, Where\u2019s Your Bone?",t:["indoor","party","little ones"],p:"5 or more",need:"A small object for the bone",how:["One player is the Doggy and sits in front of the group, facing away, with the bone behind them.","Someone quietly takes the bone and hides it in their lap or behind their back.","Everyone chants: \u201cDoggy, doggy, where\u2019s your bone? Somebody stole it from your home!\u201d","The Doggy turns and gets three guesses to find who has it.","The bone-taker is the next Doggy."]},
+{n:"Kim\u2019s Game",t:["indoor","quiet"],p:"2 or more",need:"A tray, 10 to 20 small objects and a cloth",how:["Arrange the objects on a tray and let everyone study them for one minute.","Cover the tray.","Each player writes down as many objects as they can remember.","For a harder version, secretly remove one object and ask what\u2019s missing.","Whoever remembers the most wins."]},
+{n:"Buzz",t:["quiet","car","party"],p:"3 or more",need:"Nothing",how:["Sit in a circle and count out loud, one number each, starting at 1.","Any number with a 7 in it, or that\u2019s a multiple of 7, must be replaced with \u201cBuzz!\u201d","Say the number instead, or forget to buzz, and you\u2019re out.","Speed up as you go. Try adding \u201cFizz\u201d for 5s once you\u2019re good."]},
+{n:"The Alphabet Game",t:["car"],p:"2 or more",need:"Signs out the window",how:["Look for the letters A to Z, in order, on signs, license plates, and trucks.","Call out the word where you spot each letter.","Each letter can only be used by one player.","The first player to reach Z wins. Q and Z are the tough ones!"]},
+{n:"License Plate Game",t:["car"],p:"2 or more",need:"A pencil and paper",how:["Watch for license plates from different states or provinces.","Write each new one down when you spot it.","See how many you can collect on one trip, or across a whole vacation."]},
+{n:"Memory (Concentration)",t:["cards","quiet","little ones"],p:"1 or more",need:"A deck of cards or matching picture pairs",how:["Shuffle the cards and lay them face down in a grid.","On your turn, flip two cards.","If they match (same number, or same picture), keep them and go again.","If not, flip them back face down.","When all pairs are found, the player with the most pairs wins."]},
+{n:"Go Fish",t:["cards","quiet"],p:"2 to 6",need:"A deck of cards",how:["Deal 7 cards each (5 each with 4 or more players). Spread the rest face down as the pond.","On your turn, ask one player for a rank you hold, like \u201cDo you have any 7s?\u201d","If they do, they give you all of them and you go again. If not, they say \u201cGo fish!\u201d and you draw a card.","When you collect all four of a rank, lay them down as a book.","When all books are made, the player with the most wins."]},
+{n:"War",t:["cards","quiet","little ones"],p:"2",need:"A deck of cards",how:["Deal out the whole deck face down, so each player has a pile.","Both players flip their top card. The higher card wins both cards. Aces are high.","If the cards tie, it\u2019s war! Each player lays three cards face down and one face up. The higher face-up card takes them all.","The player who collects every card wins, or whoever has more when you decide to stop."]},
+{n:"Crazy Eights",t:["cards"],p:"2 to 7",need:"A deck of cards",how:["Deal 5 cards each (7 each for two players). Turn one card face up to start the discard pile.","On your turn, play a card matching the top card\u2019s suit or number.","Eights are wild. Play one anytime and name the next suit.","If you can\u2019t play, draw from the deck until you can.","The first player out of cards wins."]},
+{n:"Slapjack",t:["cards","active","little ones"],p:"2 to 6",need:"A deck of cards",how:["Deal the whole deck face down into equal piles.","Take turns flipping your top card onto a center pile.","When a Jack appears, everyone races to slap it. The first hand on it wins the whole pile.","Slap a card that isn\u2019t a Jack, and you give a card to whoever played it.","Run out of cards and you\u2019re out. The player with all the cards wins."]},
+{n:"Cat\u2019s Cradle",t:["quiet","car"],p:"1 or 2",need:"A loop of string about 1 yard (1 meter) long",how:["Loop the string around both hands, behind your thumbs and little fingers.","With your middle finger, pick up the string across the opposite palm. Do the same with the other hand. That\u2019s the Cradle.","Your partner pinches the two X shapes, pulls them out and around, then pushes up through the middle to take the string. That\u2019s the Soldier\u2019s Bed.","Keep trading the string back and forth to make new shapes, like Candles, the Manger, and Diamonds.","If the string tangles, start again. Untangling is part of the fun!"]},
+{n:"Spoons",t:["cards","party","active"],p:"3 to 8",need:"A deck of cards and spoons (one fewer than players)",how:["Put the spoons in the middle of the table. Deal 4 cards to each player.","The dealer takes a card from the deck and passes one card to the left. Everyone passes a card left at the same time, keeping 4 in hand.","Try to collect four of a kind.","When you get four of a kind, quietly grab a spoon. Once someone grabs, everyone else grabs too.","The player left without a spoon gets a letter of S-P-O-O-N. Spell it all and you\u2019re out."]},
+{n:"Would You Rather?",t:["car","quiet","party"],p:"2 or more",need:"Imagination",how:["Take turns asking a silly or tricky choice, like \u201cWould you rather have a pet dragon or a pet unicorn?\u201d","Everyone answers and explains why.","There are no wrong answers, but the best questions make everyone groan."]},
+{n:"Categories",t:["paper","quiet","car"],p:"2 or more",need:"Pencil and paper (or just talk it out)",how:["Pick a category, like animals, foods, or cities.","Pick a letter, or roll through the alphabet.","Everyone writes as many things in that category starting with that letter as they can in one minute.","Score a point for each answer nobody else wrote."]},
+{n:"Leapfrog",t:["outdoor","active"],p:"2 or more",need:"Soft grass",how:["Players line up one behind another, each crouching down with hands on knees and head tucked.","The player at the back puts their hands on the next player\u2019s back, spreads their legs, and leaps over.","They keep leaping down the line, then crouch at the front.","The new last player starts leaping. Keep going across the yard."]},
+{n:"Tug of War",t:["outdoor","active","party"],p:"6 or more",need:"A long, sturdy rope and a ribbon or line for the middle",how:["Mark the middle of the rope and draw a line on the ground beneath it.","Split into two even teams, holding opposite ends.","On \u201cGo!\u201d, both teams pull.","The first team to pull the other team\u2019s front player across the line wins.","Never wrap the rope around hands or waists."]}
+];
+</script>
+<script>/* data/riddles.js */
+/* Classic riddles and kid jokes. [question, answer] */
+const RIDDLES=[
+["What has hands but can\u2019t clap?","A clock"],
+["What has to be broken before you can use it?","An egg"],
+["What gets wetter the more it dries?","A towel"],
+["What has a neck but no head?","A bottle"],
+["What has keys but can\u2019t open a single lock?","A piano"],
+["What can you catch but not throw?","A cold"],
+["What goes up but never comes down?","Your age"],
+["What has one eye but can\u2019t see?","A needle"],
+["What has four legs but never walks?","A table"],
+["What runs but never walks, and has a mouth but never talks?","A river"],
+["What is full of holes but still holds water?","A sponge"],
+["What can travel around the world while staying in one corner?","A stamp"],
+["What has a head and a tail but no body?","A coin"],
+["What building has the most stories?","A library"],
+["What has lots of teeth but can\u2019t bite?","A comb"],
+["What gets bigger the more you take away from it?","A hole"],
+["What can you hold in your right hand but never in your left hand?","Your left elbow"],
+["I\u2019m tall when I\u2019m young and short when I\u2019m old. What am I?","A candle"],
+["Which month has 28 days?","All of them"],
+["What has lots of words but never speaks?","A book"],
+["What has a thumb and four fingers but isn\u2019t alive?","A glove"],
+["What comes down but never goes up?","Rain"],
+["What belongs to you, but other people use it more than you do?","Your name"],
+["What can fill a room but takes up no space?","Light"],
+["What kind of band never plays music?","A rubber band"],
+["Where does today come before yesterday?","In the dictionary"],
+["What can you break without ever touching it?","A promise"],
+["What is black when it\u2019s clean and white when it\u2019s dirty?","A chalkboard"],
+["What goes through cities and fields but never moves?","A road"],
+["Drop me and I\u2019ll surely crack, but smile at me and I\u2019ll smile back. What am I?","A mirror"],
+["What kind of room has no doors or windows?","A mushroom"],
+["What starts with T, ends with T, and has T in it?","A teapot"],
+["What has lots of eyes but can\u2019t see?","A potato"],
+["What do you call a bear with no teeth?","A gummy bear"],
+["What has a bark but no bite?","A tree"],
+["What flies without wings?","Time"],
+["Why did the cookie go to the doctor?","It felt crummy"],
+["What do you call a sleeping dinosaur?","A dino-snore"],
+["What has one head, one foot, and four legs?","A bed"],
+["What goes up and down but never moves?","Stairs"],
+["What answers you back without ever talking?","An echo"],
+["What disappears as soon as you say its name?","Silence"],
+["Feed me and I grow, but give me a drink and I go out. What am I?","Fire"],
+["Which weighs more, a pound of feathers or a pound of bricks?","Neither. They both weigh a pound"],
+["What has 13 hearts but no other organs?","A deck of cards"],
+["What can you keep after giving it to someone?","Your word"],
+["What has cities but no houses, forests but no trees, and water but no fish?","A map"],
+["The more you take, the more you leave behind. What are they?","Footsteps"],
+["What do you call a fish with no eyes?","A fsh"],
+["What did the ocean say to the beach?","Nothing. It just waved"],
+["What is orange and sounds like a parrot?","A carrot"],
+["Why did the scarecrow win an award?","He was outstanding in his field"],
+["What can go up a chimney down, but can\u2019t go down a chimney up?","An umbrella"],
+["What kind of tree fits in your hand?","A palm tree"],
+["Which letter of the alphabet holds the most water?","C"],
+["What is always coming but never arrives?","Tomorrow"],
+["What has a bottom at the top?","Your legs"],
+["What can run but never gets tired, and has a bed but never sleeps?","A river"],
+["What has wheels and flies but isn\u2019t an airplane?","A garbage truck"],
+["What do you call a snowman in summer?","A puddle"],
+["What has a ring but no finger?","A telephone"],
+["What kind of key opens a banana?","A monkey"],
+["What is easy to get into but hard to get out of?","Trouble"],
+["What gets sharper the more you use it?","Your brain"]
+];
+RIDDLES.push(
+["What has many keys but opens no doors, and you can type on it?","A keyboard"],
+["What has an eye but can\u2019t see, and spins in a storm?","A hurricane"],
+["What can you serve but never eat?","A tennis ball"],
+["What kind of coat goes on wet?","A coat of paint"],
+["What has a tongue but can\u2019t taste, and goes everywhere you walk?","A shoe"],
+["What has legs but can\u2019t walk, and a back but no spine?","A chair"],
+["What goes up when the rain comes down?","An umbrella"],
+["What can be cracked, made, told, and played?","A joke"],
+["What is always hungry and must always be fed, and any finger it licks will soon turn red?","Fire"],
+["What can you see once in a minute, twice in a moment, and never in a thousand years?","The letter M"],
+["What starts with an E, ends with an E, but only has one letter in it?","An envelope"],
+["What word becomes shorter when you add two letters to it?","Short"],
+["What has three feet but can\u2019t walk?","A yardstick"],
+["What has roots nobody sees, and is taller than trees?","A mountain"],
+["What can you hear but not touch or see?","Your voice"],
+["What wears a cap but has no head?","A mushroom"],
+["What gets broken without being held?","A record"],
+["What do you call a dog magician?","A labracadabrador"],
+["What do you call a cow with no legs?","Ground beef"],
+["Why don\u2019t skeletons fight each other?","They don\u2019t have the guts"],
+["What do you call a pig that knows karate?","A pork chop"],
+["Why did the math book look sad?","It had too many problems"],
+["What do clouds wear under their clothes?","Thunderwear"],
+["What do you call cheese that isn\u2019t yours?","Nacho cheese"],
+["Why can\u2019t a bicycle stand up by itself?","It\u2019s two tired"],
+["What did one wall say to the other wall?","I\u2019ll meet you at the corner"],
+["Why did the golfer bring two pairs of pants?","In case he got a hole in one"],
+["What animal needs to wear a wig?","A bald eagle"],
+["What kind of shoes do frogs wear?","Open-toad sandals"],
+["Why are fish so smart?","They live in schools"],
+["What falls in winter but never gets hurt?","Snow"],
+["What has a bed but never sleeps?","A garden"],
+["What has hundreds of ears but can\u2019t hear a thing?","A cornfield"],
+["What has lots of rings but no fingers?","A tree"],
+["What kind of dog keeps the best time?","A watchdog"],
+["What is white when it\u2019s dirty?","A blackboard"],
+["What can you put in a bucket to make it lighter?","A hole"],
+["Which is faster, hot or cold?","Hot, because you can catch a cold"],
+["What can\u2019t be put in a saucepan?","Its lid"],
+["What runs all around a backyard but never moves?","A fence"],
+["What room do ghosts avoid?","The living room"],
+["What bow can\u2019t be tied?","A rainbow"],
+["What kind of cup can\u2019t hold water?","A cupcake"],
+["What has a lock but no key, and is found on your head?","Hair (a lock of hair)"],
+["What do you call a dinosaur that is sleeping?","A stego-snore-us"],
+["What is the longest word in the dictionary?","Smiles. There\u2019s a mile between the first and last letters"],
+["How many letters are in the alphabet?","Eleven: T-H-E A-L-P-H-A-B-E-T"],
+["What has six faces but wears no makeup, and twenty-one eyes but can\u2019t see?","A die (dice)"],
+["What has one horn and gives milk?","A milk truck"],
+["What can you make that you can\u2019t see?","Noise"],
+["What do you call a bear caught in the rain?","A drizzly bear"],
+["What did the big flower say to the little flower?","Hi, bud!"],
+["What do you call a sleeping bull?","A bulldozer"],
+["What has two hands, a round face, and always runs, but stays in place?","A clock"],
+["What has no beginning, end, or middle?","A doughnut"],
+["What is black and white and read all over?","A newspaper"],
+["What goes around the world but stays in a corner?","A postage stamp"],
+["What do you call a fake noodle?","An impasta"],
+["What did the zero say to the eight?","Nice belt!"],
+["How do you make an octopus laugh?","With ten-tickles"],
+["Why did the student eat his homework?","The teacher said it was a piece of cake"],
+["What has a neck and no head, two arms but no hands?","A shirt"],
+["What is round on both ends and high in the middle?","Ohio"],
+["What can you hold without ever touching it?","Your breath"],
+["What two things can you never eat for breakfast?","Lunch and dinner"],
+["What tastes better than it smells?","Your tongue"],
+["What comes once in a minute, twice in a week, and once in a year?","The letter E"],
+["What did the left eye say to the right eye?","Between you and me, something smells"],
+["Where do cows go for fun?","The moo-vies"],
+["Why do bees have sticky hair?","They use honeycombs"],
+["What is a cat\u2019s favorite color?","Purr-ple"],
+["What do you call an alligator in a vest?","An investigator"],
+["What do you get when you cross a snowman with a vampire?","Frostbite"],
+["What kind of music do mummies like?","Wrap music"],
+["Why was the broom late?","It over-swept"],
+["What did the stamp say to the envelope?","Stick with me and we\u2019ll go places"],
+["What do you call a boomerang that doesn\u2019t come back?","A stick"],
+["What do elves learn in school?","The elf-abet"],
+["What do snowmen eat for breakfast?","Frosted Flakes"],
+["What is a tree\u2019s favorite drink?","Root beer"],
+["What can point in every direction but can\u2019t reach the destination by itself?","Your finger"],
+["What has words inside it but isn\u2019t a book, and goes through the mail?","A letter"],
+["What do you call a dog that does science?","A lab"],
+["What did the pencil say to the paper?","I dot my i\u2019s on you"],
+["Why did the cow cross the road?","To get to the udder side"],
+["What animal is always at a baseball game?","A bat"],
+["What do you call a train that sneezes?","Achoo-choo train"],
+["Why was the computer cold?","It left its Windows open"],
+["What is a pirate\u2019s favorite letter?","Arrr (R)"],
+["What did one plate say to the other plate?","Dinner is on me"],
+["What do you call a sleeping cat?","A cat-nap"],
+["What is brown and sticky?","A stick"],
+["What has a foot on each end and one in the middle?","A yardstick"]
+);
+</script>
+<script>/* js/core.js */
+/* Shared helpers used by every tab. Loaded before the other scripts. */
+'use strict';
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=n=>Math.floor(Math.random()*n);
+const ri=(a,b)=>a+rnd(b-a+1);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const errMsg=e=>e==null?'unknown error':(e.message||e.name||String(e));
+
+/* Settings saved in this browser. Keys match earlier versions so saved settings carry over. */
+const store={
+  key:k=>'lp-'+(k==='sf'?'sf2':k),
+  get(k,d){try{const v=localStorage.getItem(this.key(k));return v==null?d:v}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(this.key(k),v)}catch(e){}}
+};
+/* Remember each listed field. Checkboxes default to their HTML "checked" state. */
+function persist(ids){
+  for(const id of ids){const e=$(id);if(!e)continue;
+    if(e.type==='checkbox'){e.checked=store.get(id,e.defaultChecked?'1':'0')==='1';e.addEventListener('change',()=>store.set(id,e.checked?'1':'0'))}
+    else{e.value=store.get(id,e.value);
+      if(e.tagName==='SELECT'&&!e.value)e.selectedIndex=Math.max(0,[...e.options].findIndex(o=>o.defaultSelected));
+      e.addEventListener(e.tagName==='SELECT'?'change':'input',()=>store.set(id,e.value))}}
+}
+
+/* Paper width in printer dots (384 = 58 mm). Drawing sizes are written for 384 and scaled. */
+let W=384;
+const sc=()=>W/384;
+
+/* Status pill and connection log */
+function status(msg,cls=''){$('st').textContent=msg;$('st').className=cls}
+function log(m){const l=$('log');l.textContent+=new Date().toLocaleTimeString()+'  '+m+'\n';l.scrollTop=l.scrollHeight}
+
+/* Fonts offered in the font menus */
+const FONTS=[['Festive','"Mountains of Christmas", cursive'],['Space','Orbitron, sans-serif'],['Storybook','"Uncial Antiqua", serif'],['Clean','"Schibsted Grotesk", sans-serif'],['Classic serif','Georgia, serif'],['Typewriter','"Special Elite", monospace'],['Handwritten','Caveat, cursive'],['Pixel','"Press Start 2P", monospace']];
+const PF='"Schibsted Grotesk", system-ui, sans-serif';
+function fillFontMenus(){for(const s of document.querySelectorAll('select.fonts, #dtf')){s.textContent='';for(const [n,v] of FONTS){const o=document.createElement('option');o.value=v;o.textContent=n;s.appendChild(o)}}}
+
+/* A "sheet" is a canvas we lay out a printable page on. */
+function sheet(cv){
+  const x=cv.getContext('2d',{willReadFrequently:true});
+  return{cv,x,
+    font(px,wt=700,fam=PF){x.font=wt+' '+Math.round(px)+'px '+fam},
+    wrap(text,max,px,wt,fam){this.font(px,wt,fam);const out=[];let cur='';
+      for(const w of String(text).split(/\s+/).filter(Boolean)){const t=cur?cur+' '+w:w;if(x.measureText(t).width>max&&cur){out.push(cur);cur=w}else cur=t}
+      if(cur)out.push(cur);return out},
+    start(h,w=W){cv.width=w;cv.height=Math.max(40,Math.ceil(h));x.setLineDash([]);x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';x.strokeStyle='#000';x.textAlign='center';x.textBaseline='middle'},
+    line(x1,y1,x2,y2,w,dash){x.lineWidth=w;x.setLineDash(dash||[]);x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.setLineDash([])},
+    placeholder(text){this.start(W*.5);x.fillStyle='#999';this.font(18*sc(),600);x.fillText(text,W/2,cv.height/2);x.fillStyle='#000'},
+    /* numbered steps with black circles: used by game rules and recipes */
+    steps(list,y,px){const s=sc(),pad=16*s,num=22*s;
+      for(const [i,lines] of list.entries()){x.beginPath();x.arc(pad+num/2,y+num/2,num/2,0,Math.PI*2);x.fill();
+        x.fillStyle='#fff';x.textAlign='center';this.font(num*.58,800);x.fillText(String(i+1),pad+num/2,y+num/2+s);x.fillStyle='#000';
+        x.textAlign='left';this.font(px,500);lines.forEach((l,j)=>x.fillText(l,pad+num+8*s,y+px*.7+j*px*1.35));
+        y+=Math.max(num,lines.length*px*1.35)+10*s}
+      return y},
+    stepsHeight(list,px){const s=sc();return list.reduce((h,l)=>h+Math.max(22*s,l.length*px*1.35)+10*s,0)},
+    stepWrap(t,px){return this.wrap(t,W-32*sc()-30*sc(),px,500)}
+  };
+}
+
+/* Turn part of a canvas into pure black and white dots for thermal paper. */
+function toInk(ctx,x0,y0,w,h,{mode='dither',brightness=0,contrast=0,threshold=128}={}){
+  const id=ctx.getImageData(x0,y0,w,h),d=id.data,n=w*h,g=new Float32Array(n),o=new Uint8Array(n);
+  const cf=259*(contrast+255)/(255*(259-contrast));
+  for(let i=0;i<n;i++)g[i]=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2]-128)*cf+128+brightness;
+  if(mode==='sketch'){const lim=(260-threshold)*1.4;
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+      const gx=-g[i-w-1]-2*g[i-1]-g[i+w-1]+g[i-w+1]+2*g[i+1]+g[i+w+1],gy=-g[i-w-1]-2*g[i-w]-g[i-w+1]+g[i+w-1]+2*g[i+w]+g[i+w+1];
+      o[i]=Math.hypot(gx,gy)>lim?1:0}}
+  else if(mode==='dither'){
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,v=g[i],nv=v<threshold?0:255,e=v-nv;o[i]=nv?0:1;
+      if(x+1<w)g[i+1]+=e*7/16;if(y+1<h){if(x>0)g[i+w-1]+=e*3/16;g[i+w]+=e*5/16;if(x+1<w)g[i+w+1]+=e/16}}}
+  else for(let i=0;i<n;i++)o[i]=g[i]<threshold?1:0;
+  for(let i=0;i<n;i++){const v=o[i]?0:255;d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255}
+  ctx.putImageData(id,x0,y0);
+}
+
+/* A tappable result row with a bold title and a smaller second line */
+function resultButton(title,sub,fn){
+  const b=document.createElement('button');b.type='button';
+  const t=document.createElement('strong');t.textContent=title;b.appendChild(t);
+  if(sub){const s=document.createElement('span');s.textContent=sub;b.appendChild(s)}
+  b.addEventListener('click',fn);return b;
+}
+function chip(label,fn){const b=document.createElement('button');b.type='button';b.className='small';b.textContent=label;b.addEventListener('click',()=>fn(b));return b}
+
+/* Fetch JSON, trying each base address in turn (for services with mirrors) */
+async function getJSON(path,bases=['']){
+  let last;for(const b of bases){try{const r=await fetch(b+path);if(r.ok)return await r.json();last=new Error('HTTP '+r.status)}catch(e){last=e}}
+  throw last;
+}
+
+/* Tabs register here so printing, saving and width changes work the same everywhere */
+const TABS={};
+function registerTab(name,t){TABS[name]=t}
+</script>
+<script>/* js/printer.js */
+/* Bluetooth connection and ESC/POS printing */
+const Printer=(()=>{
+  const full=n=>typeof n==='number'?'0000'+n.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb':n;
+  /* services used by common thermal printers */
+  const SERVICES=[0x18f0,0xff00,0xffe0,0xffe5,0xfff0,0xff12,0xae30,0xfee7,0x1101,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455'].map(full);
+  let dev=null,ch=null,busy=false;
+
+  async function findWriter(srv){
+    let svcs=[];
+    try{svcs=await srv.getPrimaryServices();log('Found '+svcs.length+' services')}
+    catch(e){log('Listing services failed ('+errMsg(e)+'), trying one by one');
+      for(const u of SERVICES){try{svcs.push(await srv.getPrimaryService(u))}catch(_){}}}
+    for(const s of svcs){
+      let cs=[];try{cs=await s.getCharacteristics()}catch(e){log('Service '+String(s.uuid).slice(0,8)+': '+errMsg(e))}
+      for(const c of cs)log('  '+String(c.uuid).slice(0,8)+(c.properties.write?' write':'')+(c.properties.writeWithoutResponse?' writeNoResp':''));
+      const c=cs.find(c=>c.properties.write||c.properties.writeWithoutResponse);if(c)return c;
+    }
+    return null;
+  }
+
+  async function connect(){
+    if(!navigator.bluetooth){status('This browser can\u2019t use Bluetooth. Use Chrome or Edge on a computer, or Bluefy on iPhone/iPad.','bad');return false}
+    let stage='choosing printer';
+    try{
+      if(!dev||!dev.gatt){
+        log('Opening printer list\u2026');
+        dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SERVICES});
+        log('Chose: '+(dev.name||'(no name)'));
+        try{dev.addEventListener('gattserverdisconnected',()=>{ch=null;status('Disconnected');log('Disconnected');$('bt').textContent='Connect printer'})}catch(_){}
+      }
+      stage='connecting';status('Connecting\u2026');
+      let srv;try{srv=await dev.gatt.connect()}catch(e){log('Connect failed ('+errMsg(e)+'), retrying');await sleep(800);srv=await dev.gatt.connect()}
+      stage='finding how to send';ch=await findWriter(srv);
+      if(!ch){status('Connected, but couldn\u2019t find how to send. See the connection log.','bad');return false}
+      log('Using '+String(ch.uuid).slice(0,8));
+      status('Connected to '+(dev.name||'printer'),'ok');$('bt').textContent='Reconnect';return true;
+    }catch(e){
+      log('Error while '+stage+': '+errMsg(e));
+      const cancelled=e&&e.name==='NotFoundError';if(!cancelled)dev=null;
+      status(cancelled?'No printer chosen':'Couldn\u2019t connect while '+stage+': '+errMsg(e),'bad');return false;
+    }
+  }
+
+  /* Quick no-wait writes, with a confirmed write every few pieces so data never piles up and gets dropped */
+  async function send(bytes){
+    const mode=$('sc').value,n=180,every={turbo:12,fast:6,normal:3,safe:1}[mode]||3,pause={turbo:3,fast:6,normal:12,safe:25}[mode]||12;
+    const canC=!!ch.properties.write,canN=!!ch.properties.writeWithoutResponse;
+    const wc=ch.writeValueWithResponse||ch.writeValue,wn=ch.writeValueWithoutResponse||ch.writeValue;
+    log('Sending '+bytes.length+' bytes ('+mode+')');
+    const pg=$('pg');pg.hidden=false;pg.max=bytes.length;const t0=Date.now();
+    for(let i=0,k=0;i<bytes.length;i+=n,k++){
+      const part=bytes.slice(i,i+n),last=i+n>=bytes.length;
+      if(canC&&(!canN||k%every===every-1||last))await wc.call(ch,part);
+      else{await wn.call(ch,part);if(!canC)await sleep(pause)}
+      pg.value=i+n;
+    }
+    log('Sent in '+((Date.now()-t0)/1000).toFixed(1)+' s');pg.hidden=true;
+  }
+
+  /* feed paper past the cutter, then cut */
+  function ending(){const out=[0x1b,0x64,+$('sf').value],c=$('cu').value;if(c!=='off')out.push(0x1d,0x56,c==='full'?65:66,0);return out}
+
+  function packRows(d,w,y0,bh,out){
+    const bw=Math.ceil(w/8);
+    for(let y=y0;y<y0+bh;y++)for(let bx=0;bx<bw;bx++){let b=0;
+      for(let k=0;k<8;k++){const x=bx*8+k;if(x<w){const i=(y*w+x)*4;if(.299*d[i]+.587*d[i+1]+.114*d[i+2]<128)b|=0x80>>k}}
+      out.push(b)}
+  }
+  function rasterize(c){
+    const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,bw=Math.ceil(w/8),out=[0x1b,0x40];
+    if($('bf').checked){
+      /* GS 8 L loads the picture into printer memory, GS ( L prints it in one smooth run */
+      const PIECE=1000;
+      for(let y0=0;y0<h;y0+=PIECE){const bh=Math.min(PIECE,h-y0),p=10+bw*bh;
+        out.push(0x1d,0x38,0x4c,p&255,(p>>8)&255,(p>>16)&255,(p>>24)&255,48,112,48,1,1,49,w&255,w>>8,bh&255,bh>>8);
+        packRows(d,w,y0,bh,out);out.push(0x1d,0x28,0x4c,2,0,48,50)}
+    }else{out.push(0x1d,0x76,0x30,0,bw&255,bw>>8,h&255,h>>8);packRows(d,w,0,h,out)}
+    out.push(...ending());return new Uint8Array(out);
+  }
+
+  /* ----- home print server (Raspberry Pi) ----- */
+  let server=false; /* true when this page was opened from the Pi */
+  const useServer=()=>{const m=$('conn').value;return m==='server'||(m==='auto'&&server)};
+  async function checkServer(quiet){
+    if(location.protocol!=='http:'&&$('conn').value!=='server')return null; /* the Pi serves the app over plain http at home */
+    try{
+      const r=await fetch('/api/status',{cache:'no-store'}),j=await r.json();server=!!j.server;
+      if(useServer()){$('bt').textContent='Check printer';
+        status(j.printer?'Home printer ready':'Home server found, but the printer isn\u2019t plugged in',j.printer?'ok':'bad')}
+      return j;
+    }catch(e){server=false;if(!quiet&&$('conn').value==='server')status('Can\u2019t reach the home print server. Open the app from printer.local.','bad');return null}
+  }
+  async function sendToServer(bytes){
+    status('Printing\u2026','ok');log('Sending '+bytes.length+' bytes to the home print server');
+    const t0=Date.now(),r=await fetch('/api/print',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:bytes});
+    let j={};try{j=await r.json()}catch(_){}
+    if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+    log('Printed in '+((Date.now()-t0)/1000).toFixed(1)+' s');status('Printed!','ok');
+  }
+
+  async function print(bytes){
+    if(busy)return;
+    if(useServer()){busy=true;try{await sendToServer(bytes)}catch(e){log('Print error: '+errMsg(e));status('Printing stopped: '+errMsg(e),'bad')}busy=false;return}
+    if(!ch&&!(await connect()))return;
+    busy=true;status('Printing\u2026','ok');
+    try{await send(bytes);status('Printed! Connected to '+(dev.name||'printer'),'ok')}
+    catch(e){log('Print error: '+errMsg(e));status('Printing stopped: '+errMsg(e)+'. Try a slower send speed.','bad');$('pg').hidden=true}
+    busy=false;
+  }
+
+  $('bt').addEventListener('click',()=>{if(useServer()){checkServer();return}dev=null;connect()});
+  $('conn').addEventListener('change',()=>{if(useServer())checkServer();else{$('bt').textContent=ch?'Reconnect':'Connect printer';status(ch?'Connected to '+(dev.name||'printer'):'Not connected',ch?'ok':'')}});
+  $('tp').addEventListener('click',()=>{const t=new TextEncoder().encode('Hello from\nNina\'s Magic Printer!\nIf you can read this,\nwe are connected.\n');print(new Uint8Array([0x1b,0x40,0x1b,0x61,1,...t,...ending()]))});
+  $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('cp').textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($('log'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent='Selected, now copy'}});
+  return{printCanvas:c=>print(rasterize(c)),checkServer};
+})();
+</script>
+<script>/* js/text.js */
+/* Text tab, plus the shared text layout used by the Songs tab */
+function layoutText(sh,text,{fam,size,align='center',spacing=1.25,bold=false,bigTitle=false,subtitle=0}){
+  const s=sc(),px=size*s,wt=bold?700:400,pad=Math.round(W/40),max=W-pad*2,lines=[];
+  String(text).split('\n').forEach((para,pi)=>{
+    const big=bigTitle&&pi===0,small=pi>0&&pi<=subtitle;const p=big?px*1.6:small?px*.75:px;
+    if(!para.trim()){lines.push({t:'',p});return}
+    for(const l of sh.wrap(para.trim(),max,p,big?700:wt,fam))lines.push({t:l,p,w:big?700:wt});
+  });
+  const h=lines.reduce((a,l)=>a+l.p*spacing,0)+pad*2;
+  sh.start(h);sh.x.textAlign=align;
+  const ax=align==='left'?pad:align==='right'?W-pad:W/2;
+  let y=pad;for(const l of lines){sh.font(l.p,l.w||wt,fam);sh.x.fillText(l.t,ax,y+l.p*spacing/2);y+=l.p*spacing}
+}
+async function loadFont(fam,px){try{await document.fonts.load('400 '+Math.round(px)+'px '+fam);await document.fonts.load('700 '+Math.round(px)+'px '+fam)}catch(e){}}
+
+const TextTab=(()=>{
+  const sh=sheet($('tc'));let job=0;
+  async function render(){
+    const j=++job,fam=$('tf').value,size=+$('ts').value;
+    await loadFont(fam,size*sc());if(j!==job)return;
+    layoutText(sh,$('tx').value,{fam,size,align:$('ta').value,spacing:+$('tl').value,bold:$('tb').checked,bigTitle:$('tz').checked});
+  }
+  for(const id of['tx','tf','ts','ta','tb','tl','tz'])$(id).addEventListener('input',render);
+  registerTab('text',{canvas:$('tc'),render});
+  return{render,setText(t){$('tx').value=t;store.set('tx',t);$('tz').checked=true;store.set('tz','1');render()}};
+})();
+</script>
+<script>/* js/figures.js */
+/* Posable doll figures for the Draw tab.
+   A figure is a skeleton of bones with fixed lengths. Each bone stores its absolute angle
+   (degrees, 0 = right, 90 = down). Positions are worked out from the hip outward. */
+const Figures=(()=>{
+  const L={torso:62,head:22,upper:32,fore:30,thigh:44,shin:42},SH=.86,SW=13,HW=6,HR=18,OL=2.4,TALL=192;
+  /* turning a bone also turns everything attached below it */
+  const DESC={neck:['head','rElbow','rHand','lElbow','lHand'],rElbow:['rHand'],lElbow:['lHand'],rKnee:['rFoot'],lKnee:['lFoot']};
+  const HANDLES=['pelvis','neck','head','rElbow','rHand','lElbow','lHand','rKnee','rFoot','lKnee','lFoot'];
+  const stand={rKnee:97,rFoot:92,lKnee:83,lFoot:88};
+  const POSES={
+    'Standing':{neck:-90,head:-90,rElbow:105,rHand:95,lElbow:75,lHand:85,...stand},
+    'Waving':{neck:-90,head:-96,rElbow:-150,rHand:-100,lElbow:75,lHand:85,...stand},
+    'Cheering':{neck:-90,head:-90,rElbow:-125,rHand:-110,lElbow:-55,lHand:-70,rKnee:102,rFoot:96,lKnee:78,lFoot:84},
+    'Hands on hips':{neck:-90,head:-90,rElbow:145,rHand:35,lElbow:35,lHand:145,rKnee:102,rFoot:96,lKnee:78,lFoot:84},
+    'Running':{neck:-78,head:-82,rElbow:135,rHand:65,lElbow:45,lHand:-35,rKnee:140,rFoot:100,lKnee:45,lFoot:120},
+    'Jumping':{neck:-90,head:-90,rElbow:-140,rHand:-140,lElbow:-40,lHand:-40,rKnee:125,rFoot:125,lKnee:55,lFoot:55},
+    'Sitting':{neck:-90,head:-90,rElbow:100,rHand:40,lElbow:80,lHand:20,rKnee:5,rFoot:90,lKnee:-5,lFoot:85},
+    'Dancing':{neck:-95,head:-100,rElbow:-150,rHand:-50,lElbow:30,lHand:-25,rKnee:100,rFoot:95,lKnee:40,lFoot:125},
+    'Thinking':{neck:-90,head:-82,rElbow:110,rHand:10,lElbow:120,lHand:-75,...stand}
+  };
+  const rad=a=>a*Math.PI/180,deg=r=>r*180/Math.PI;
+  const dir=a=>[Math.cos(rad(a)),Math.sin(rad(a))];
+  const add=(p,a,l)=>{const d=dir(a);return[p[0]+d[0]*l,p[1]+d[1]*l]};
+  const ang=(p,q)=>deg(Math.atan2(q[1]-p[1],q[0]-p[0]));
+  const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+
+  function joints(f){
+    const a=f.a,d=dir(a.neck),pp=[-d[1],d[0]],P={pelvis:[0,0]};
+    P.neck=add(P.pelvis,a.neck,L.torso);P.head=add(P.neck,a.head,L.head);
+    const sh=[d[0]*L.torso*SH,d[1]*L.torso*SH];P.sh=sh;
+    P.rSh=[sh[0]-pp[0]*SW,sh[1]-pp[1]*SW];P.lSh=[sh[0]+pp[0]*SW,sh[1]+pp[1]*SW];
+    P.rHip=[-pp[0]*HW,-pp[1]*HW];P.lHip=[pp[0]*HW,pp[1]*HW];
+    for(const s of'rl'){P[s+'Elbow']=add(P[s+'Sh'],a[s+'Elbow'],L.upper);P[s+'Hand']=add(P[s+'Elbow'],a[s+'Hand'],L.fore);
+      P[s+'Knee']=add(P[s+'Hip'],a[s+'Knee'],L.thigh);P[s+'Foot']=add(P[s+'Knee'],a[s+'Foot'],L.shin)}
+    P.d=d;P.pp=pp;return P;
+  }
+
+  /* moving between the screen and the figure's own coordinates (it can be moved, scaled, turned, flipped) */
+  function toCanvas(s,p){const fx=s.flip?-1:1,x=p[0]*s.k*fx,y=p[1]*s.k,r=rad(s.rot);return[s.x+x*Math.cos(r)-y*Math.sin(r),s.y+x*Math.sin(r)+y*Math.cos(r)]}
+  function toLocal(s,c){const r=-rad(s.rot),dx=c[0]-s.x,dy=c[1]-s.y,fx=s.flip?-1:1;return[(dx*Math.cos(r)-dy*Math.sin(r))/(s.k*fx),(dx*Math.sin(r)+dy*Math.cos(r))/s.k]}
+
+  /* two-bone reach: put the hand (or foot) at the target and let the elbow (or knee) bend naturally */
+  function reach(f,P,s,m,e,A,B,t){
+    const S=P[s],dx=t[0]-S[0],dy=t[1]-S[1];let d=Math.hypot(dx,dy);d=Math.min(A+B-.01,Math.max(Math.abs(A-B)+.01,d));
+    const base=Math.atan2(dy,dx),cur=Math.atan2(P[e][1]-S[1],P[e][0]-S[0]),side=Math.sin(rad(f.a[m])-cur)>=0?1:-1;
+    const u=base+side*Math.acos((A*A+d*d-B*B)/(2*A*d)),E=[S[0]+A*Math.cos(u),S[1]+A*Math.sin(u)];
+    f.a[m]=deg(u);f.a[e]=ang(E,t);
+  }
+  /* pushing an elbow or knee bends it: the joint goes where you drag it,
+     and the hand or foot stays as close to where it was as it can */
+  function bend(a,P,root,mid,end,len,t){
+    const up=ang(P[root],t),E=add(P[root],up,len);a[mid]=up;
+    if(Math.hypot(P[end][0]-E[0],P[end][1]-E[1])>1)a[end]=ang(E,P[end]);
+  }
+  function drag(s,j,c){
+    if(j==='pelvis'){s.x=c[0]-s.grab[0];s.y=c[1]-s.grab[1];return}
+    const f=s.fig,a=f.a,P=joints(f),t=toLocal(s,c);
+    const turn=(id,n)=>{const dl=n-a[id];a[id]=n;for(const k of DESC[id]||[])a[k]+=dl};
+    if(j==='neck')turn('neck',ang(P.pelvis,t));
+    else if(j==='head')a.head=ang(P.neck,t);
+    else if(/Elbow$/.test(j))bend(a,P,j[0]+'Sh',j,j[0]+'Hand',L.upper,t);
+    else if(/Knee$/.test(j))bend(a,P,j[0]+'Hip',j,j[0]+'Foot',L.thigh,t);
+    else if(/Hand$/.test(j))reach(f,P,j[0]+'Sh',j[0]+'Elbow',j,L.upper,L.fore,t);
+    else if(/Foot$/.test(j))reach(f,P,j[0]+'Hip',j[0]+'Knee',j,L.thigh,L.shin,t);
+  }
+  /* which dot (or the body) is under a finger at canvas point c; r is the touch radius in canvas pixels */
+  function hit(s,c,r){
+    const P=joints(s.fig);let best=null,bd=r;
+    for(const j of HANDLES){const q=toCanvas(s,P[j]),dd=Math.hypot(q[0]-c[0],q[1]-c[1]);if(dd<bd){bd=dd;best=j}}
+    if(best){if(best==='pelvis')s.grab=[c[0]-s.x,c[1]-s.y];return best}
+    const t=toLocal(s,c),segs=[[P.pelvis,P.neck],[P.neck,P.head],[P.rSh,P.rElbow],[P.rElbow,P.rHand],[P.lSh,P.lElbow],[P.lElbow,P.lHand],[P.rHip,P.rKnee],[P.rKnee,P.rFoot],[P.lHip,P.lKnee],[P.lKnee,P.lFoot]];
+    const near=([p,q])=>{const vx=q[0]-p[0],vy=q[1]-p[1],w=Math.max(0,Math.min(1,((t[0]-p[0])*vx+(t[1]-p[1])*vy)/(vx*vx+vy*vy)));return Math.hypot(p[0]+vx*w-t[0],p[1]+vy*w-t[1])};
+    if(segs.some(sg=>near(sg)<18)||Math.hypot(t[0]-P.head[0],t[1]-P.head[1])<HR+4){s.grab=[c[0]-s.x,c[1]-s.y];return'pelvis'}
+    return null;
+  }
+
+  /* ---------- drawing ---------- */
+  function pattern(c,kind){
+    const p=document.createElement('canvas'),x=p.getContext('2d');p.width=p.height=8;x.fillStyle='#fff';x.fillRect(0,0,8,8);x.fillStyle='#000';
+    if(kind==='stripes')x.fillRect(0,0,8,3);
+    else if(kind==='dots'){x.beginPath();x.arc(2,2,1.4,0,7);x.arc(6,6,1.4,0,7);x.fill()}
+    else if(kind==='hatch'){x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.moveTo(-2,10);x.lineTo(10,-2);x.moveTo(-2,2);x.lineTo(2,-2);x.moveTo(6,10);x.lineTo(10,6);x.stroke()}
+    return c.createPattern(p,'repeat');
+  }
+  function path(c,pts){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))c.lineTo(p[0],p[1])}
+  function limb(c,pts,w,fill){c.lineCap='round';c.lineJoin='round';path(c,pts);c.strokeStyle='#000';c.lineWidth=w+OL*2;c.stroke();path(c,pts);c.strokeStyle=fill;c.lineWidth=w;c.stroke()}
+  function blob(c,p,r,fill,outline=true){c.beginPath();c.arc(p[0],p[1],r,0,Math.PI*2);c.fillStyle=fill;c.fill();if(outline){c.lineWidth=OL;c.strokeStyle='#000';c.stroke()}}
+  function poly(c,pts,fill){path(c,pts);c.closePath();c.fillStyle=fill;c.fill();c.lineWidth=OL;c.strokeStyle='#000';c.lineJoin='round';c.stroke()}
+  const off=(p,d,a,pp,b)=>[p[0]+d[0]*a+pp[0]*b,p[1]+d[1]*a+pp[1]*b];
+
+  function drawHead(c,P,f,kid){
+    const h=f.a.head,u=dir(h),rv=[-u[1],u[0]],C=P.head,hair=kid?f.hair:'none',at=(a,b)=>[C[0]+u[0]*a+rv[0]*b,C[1]+u[1]*a+rv[1]*b];
+    if(hair==='long'){ /* hair falling past the shoulders, with a wavy bottom edge */
+      const R=HR+4,bot=-(HR+12),p0=at(0,R);c.beginPath();c.arc(C[0],C[1],R,rad(h-90),rad(h+90));
+      c.lineTo(...at(bot,R));
+      for(let i=0;i<3;i++){const x0=R-i*2*R/3,x1=R-(i+1)*2*R/3,cp=at(bot-8,(x0+x1)/2),e=at(bot,x1);c.quadraticCurveTo(cp[0],cp[1],e[0],e[1])}
+      c.closePath();c.fillStyle='#000';c.fill()}
+    if(hair==='ponytail'){blob(c,at(6,HR+8),7,'#000',false);limb(c,[at(6,HR+8),at(-10,HR+12)],7,'#000')}
+    if(hair==='pigtails'){blob(c,at(2,-HR-6),7,'#000',false);blob(c,at(2,HR+6),7,'#000',false)}
+    if(hair==='bun')blob(c,at(HR+5,0),8,'#000',false);
+    if(kid)blob(c,C,HR,'#fff');else{c.save();c.translate(C[0],C[1]);c.rotate(rad(h+90));c.beginPath();c.ellipse(0,0,HR*.82,HR,0,0,Math.PI*2);c.fillStyle='#fff';c.fill();c.lineWidth=OL;c.strokeStyle='#000';c.stroke();c.restore()}
+    if(hair!=='none'){c.beginPath();c.arc(C[0],C[1],HR+1,rad(h-78),rad(h+78));c.closePath();c.fillStyle='#000';c.fill()}
+    if(kid){ /* face */
+      blob(c,at(-3,-6),2.3,'#000',false);blob(c,at(-3,6),2.3,'#000',false);
+      const m=at(-6,0);c.beginPath();c.arc(m[0],m[1],5,rad(h+180-55),rad(h+180+55));c.lineWidth=1.8;c.strokeStyle='#000';c.lineCap='round';c.stroke();
+    }
+  }
+  function render(c,s,{handles=false,hr=10}={}){
+    const f=s.fig,P=joints(f),d=P.d,pp=P.pp,kid=f.style==='kid',out=kid?f.outfit:'none';
+    c.save();c.translate(s.x,s.y);c.rotate(rad(s.rot));c.scale(s.k*(s.flip?-1:1),s.k);
+    const stripes=pattern(c,'stripes'),dots=pattern(c,'dots'),hatch=pattern(c,'hatch');
+    if(out==='cape')poly(c,[off(P.sh,d,0,pp,-15),off(P.sh,d,0,pp,15),off([0,0],d,-44,pp,28),off([0,0],d,-44,pp,-28)],'#000');
+    const legFill=out==='shirt'?hatch:'#fff';
+    for(const sd of'rl'){limb(c,[P[sd+'Hip'],P[sd+'Knee'],P[sd+'Foot']],kid?11:10,legFill);
+      if(kid)blob(c,P[sd+'Foot'],6.5,'#000',false);else blob(c,P[sd+'Foot'],5.5,'#fff')}
+    limb(c,[P.sh,P.head],8,'#fff');
+    limb(c,[off([0,0],d,5,pp,0),off(P.sh,d,-2,pp,0)],kid?27:24,out==='shirt'?stripes:out==='dress'?dots:'#fff');
+    if(out==='dress')poly(c,[off([0,0],d,22,pp,-12),off([0,0],d,22,pp,12),off([0,0],d,-28,pp,31),off([0,0],d,-28,pp,-31)],dots);
+    if(out==='cape'){const a=off([0,0],d,16,pp,-13),b=off([0,0],d,16,pp,13);c.lineWidth=4;c.strokeStyle='#000';c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+    for(const sd of'rl'){
+      limb(c,[P[sd+'Sh'],P[sd+'Elbow'],P[sd+'Hand']],kid?9:8,'#fff');
+      if(out==='shirt')limb(c,[P[sd+'Sh'],mix(P[sd+'Sh'],P[sd+'Elbow'],.6)],10,stripes);
+      if(out==='dress')blob(c,P[sd+'Sh'],7,dots);
+      blob(c,P[sd+'Hand'],5.5,'#fff');
+    }
+    if(!kid)for(const j of['rSh','lSh','rElbow','lElbow','rHip','lHip','rKnee','lKnee'])blob(c,P[j],2.6,'#000',false);
+    drawHead(c,P,f,kid);
+    c.restore();
+    if(handles)for(const j of HANDLES){const q=toCanvas(s,P[j]);
+      const col=j==='pelvis'?'43,151,212':'229,53,42';
+      c.beginPath();c.arc(q[0],q[1],hr,0,Math.PI*2);c.fillStyle='rgba('+col+',.25)';c.fill();
+      c.lineWidth=hr*.32;c.strokeStyle='rgba('+col+',.95)';c.stroke();
+      c.beginPath();c.arc(q[0],q[1],hr*.28,0,Math.PI*2);c.fillStyle='rgba('+col+',1)';c.fill()}
+  }
+  function make(opts,pose){return{style:opts.style,hair:opts.hair,outfit:opts.outfit,a:{...POSES[pose]||POSES.Standing}}}
+  function setPose(fig,pose){fig.a={...POSES[pose]}}
+  return{make,setPose,render,hit,drag,poses:Object.keys(POSES),scaleFor:h=>h/TALL};
+})();
+</script>
+<script>/* js/draw.js */
+/* Draw tab: pen, words and stickers on a paper strip */
+const Draw=(()=>{
+  const dc=$('dc'),dx=dc.getContext('2d',{willReadFrequently:true}),ov=$('ov');
+  const undo=[];let erase=false,drawing=false,last=null,stk=null,drag=null,panY=null;const pts=new Map();
+
+  function size(w,h,mode){ /* mode: 'copy' keeps the drawing, 'scale' stretches it to the new width */
+    let old=null;
+    if(mode){old=document.createElement('canvas');old.width=dc.width;old.height=dc.height;old.getContext('2d').drawImage(dc,0,0)}
+    dc.width=w;dc.height=h;dx.fillStyle='#fff';dx.fillRect(0,0,w,h);
+    if(old){const k=mode==='scale'?w/old.width:1;dx.drawImage(old,0,0,old.width*k,old.height*k)}
+    if(mode!=='copy')undo.length=0;overlay();
+  }
+  const snap=()=>{undo.push(dx.getImageData(0,0,dc.width,dc.height));if(undo.length>25)undo.shift()};
+  const pos=e=>{const r=dc.getBoundingClientRect();return[(e.clientX-r.left)*dc.width/r.width,(e.clientY-r.top)*dc.height/r.height]};
+  /* ----- pattern brushes: each paints a fixed, hidden pattern into the paper ----- */
+  const BRUSHES=[
+    ['ink','Ink',1,1,()=>{}],
+    ['shade','Gray shading',2,2,(x)=>{x.fillRect(0,0,1,1);x.fillRect(1,1,1,1)}],
+    ['light','Light shading',4,4,(x)=>{x.fillRect(0,0,1,1);x.fillRect(2,2,1,1)}],
+    ['stripes','Stripes',8,8,(x,s)=>x.fillRect(0,0,s,3)],
+    ['vstripes','Up-and-down stripes',8,8,(x,s)=>x.fillRect(0,0,3,s)],
+    ['diag','Diagonal lines',10,10,(x)=>{x.lineWidth=2.6;x.beginPath();x.moveTo(-2,12);x.lineTo(12,-2);x.moveTo(-2,2);x.lineTo(2,-2);x.moveTo(8,12);x.lineTo(12,8);x.stroke()}],
+    ['checkers','Checkers',16,16,(x)=>{x.fillRect(0,0,8,8);x.fillRect(8,8,8,8)}],
+    ['dots','Polka dots',12,12,(x)=>{x.beginPath();x.arc(3,3,2.4,0,7);x.arc(9,9,2.4,0,7);x.fill()}],
+    ['grid','Grid',12,12,(x)=>{x.fillRect(0,0,12,1.5);x.fillRect(0,0,1.5,12)}],
+    ['bricks','Bricks',16,10,(x)=>{x.fillRect(0,0,16,1.5);x.fillRect(0,5,16,1.5);x.fillRect(0,0,1.5,5);x.fillRect(8,5,1.5,5)}],
+    ['waves','Waves',16,8,(x)=>{x.lineWidth=1.8;x.beginPath();for(let i=0;i<=16;i++)x.lineTo(i,4+2.5*Math.sin(i/16*Math.PI*2));x.stroke()}],
+    ['hearts','Hearts',16,16,(x)=>{x.beginPath();x.moveTo(8,13);x.bezierCurveTo(1,8,2,2,8,5.5);x.bezierCurveTo(14,2,15,8,8,13);x.fill()}],
+    ['stars','Stars',16,16,(x)=>{x.beginPath();for(let i=0;i<10;i++){const r=i%2?2.6:6.2,a=-Math.PI/2+i*Math.PI/5;x.lineTo(8+r*Math.cos(a),8.5+r*Math.sin(a))}x.closePath();x.fill()}]
+  ];
+  let brush=store.get('brush','ink');if(!BRUSHES.some(b=>b[0]===brush))brush='ink';
+  const patCache={};
+  function tile(id,k){const B=BRUSHES.find(b=>b[0]===id),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(B[2]*k));c.height=Math.max(1,Math.round(B[3]*k));const x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';x.strokeStyle='#000';x.scale(c.width/B[2],c.height/B[3]);B[4](x,B[2]);
+    /* keep tiles pure black and white so they print crisply */
+    const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){const v=d.data[i]<140?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c}
+  function inkStyle(){
+    if(brush==='ink')return'#000';
+    const k=Math.max(1,Math.round(+$('bsz').value*sc())),key=brush+k;
+    return patCache[key]||(patCache[key]=dx.createPattern(tile(brush,k),'repeat'));
+  }
+  for(const B of BRUSHES){
+    const b=document.createElement('button');b.type='button';b.title=B[1];b.setAttribute('aria-label',B[1]);b.setAttribute('aria-pressed',B[0]===brush);
+    const c=document.createElement('canvas');c.width=72;c.height=48;const x=c.getContext('2d');
+    if(B[0]==='ink'){x.fillStyle='#000';x.beginPath();x.arc(36,24,13,0,7);x.fill()}else{x.fillStyle=x.createPattern(tile(B[0],2),'repeat');x.fillRect(0,0,72,48)}
+    b.appendChild(c);b.addEventListener('click',()=>{brush=B[0];store.set('brush',brush);erase=false;$('er').setAttribute('aria-pressed',false);for(const o of $('brushes').children)o.setAttribute('aria-pressed',o===b)});
+    $('brushes').appendChild(b);
+  }
+
+  /* pen size: the slider is curved so small sizes stay easy to pick, up to 90 at the far end */
+  const penSize=()=>Math.round(1+Math.pow(+$('pen').value/100,2)*89);
+  const showPen=()=>$('pens').textContent='('+penSize()+')';
+  $('pen').addEventListener('input',showPen);showPen();
+  function stroke(a,b){dx.strokeStyle=erase?'#fff':inkStyle();dx.lineWidth=(erase?Math.min(150,penSize()*3):penSize())*sc();dx.lineCap='round';dx.lineJoin='round';dx.beginPath();dx.moveTo(a[0],a[1]);dx.lineTo(b[0],b[1]);dx.stroke()}
+  const avgY=()=>{let t=0;for(const p of pts.values())t+=p;return t/pts.size};
+
+  /* one finger draws (or drags a sticker); two fingers scroll the page */
+  for(const c of[dc,ov])c.addEventListener('contextmenu',e=>e.preventDefault()); /* no 'Save image as' on long press */
+  const handleR=()=>7*dc.width/dc.getBoundingClientRect().width;
+  dc.addEventListener('pointerdown',e=>{e.preventDefault();try{dc.setPointerCapture(e.pointerId)}catch(_){}
+    pts.set(e.pointerId,e.clientY);
+    if(pts.size===1){const p=pos(e);
+      if(stk&&stk.kind==='figure'){const j=Figures.hit(stk,p,handleR()*3);drag=j?{joint:j}:null;return}
+      if(stk){drag={off:[stk.x-p[0],stk.y-p[1]]};return}
+      snap();drawing=true;last=p;stroke(p,p)}
+    else{drag=null;if(drawing){const s0=undo.pop();if(s0)dx.putImageData(s0,0,0)}drawing=false;panY=avgY()}});
+  dc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e.clientY);
+    if(panY!==null){const y=avgY();window.scrollBy(0,panY-y);panY=y;return}
+    if(drag&&stk){const p=pos(e);if(drag.joint)Figures.drag(stk,drag.joint,p);else{stk.x=p[0]+drag.off[0];stk.y=p[1]+drag.off[1]}overlay();return}
+    if(drawing){const p=pos(e);stroke(last,p);last=p}});
+  const lift=e=>{pts.delete(e.pointerId);drawing=false;drag=null;if(panY!==null)panY=pts.size?avgY():null};
+  for(const t of['pointerup','pointercancel'])dc.addEventListener(t,lift);
+
+  $('er').addEventListener('click',()=>{erase=!erase;$('er').setAttribute('aria-pressed',erase)});
+  $('un').addEventListener('click',()=>{const s=undo.pop();if(s)dx.putImageData(s,0,0)});
+  $('cl').addEventListener('click',()=>{snap();dx.fillStyle='#fff';dx.fillRect(0,0,dc.width,dc.height)});
+  $('lg').addEventListener('click',()=>{size(dc.width,dc.height+Math.round(W/2),'copy');dc.scrollIntoView({block:'end',behavior:'smooth'})});
+
+  /* Pen / Words / Stickers switch */
+  const modes=[...document.querySelectorAll('#modes button')];
+  function setMode(m){for(const b of modes)b.setAttribute('aria-pressed',b.dataset.m===m);for(const el of document.querySelectorAll('[data-mode]'))el.hidden=el.dataset.mode!==m;store.set('dmode',m)}
+  modes.forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+  setMode(store.get('dmode','pen'));
+
+  /* ----- placing a sticker or words before stamping ----- */
+  function overlay(stamp){
+    const c=(stamp?dc:ov).getContext('2d');if(!stamp){ov.width=dc.width;ov.height=dc.height}
+    if(!stk)return;
+    if(stk.kind==='figure'){stk.k=Figures.scaleFor(dc.width*$('ssz').value/100*1.3);stk.rot=+$('srt').value;Figures.render(c,stk,{handles:!stamp,hr:handleR()});return}
+    const w=stk.kind==='words'?stk.img.width*stk.img.k:dc.width*$('ssz').value/100,h=w*stk.img.height/stk.img.width;
+    c.save();c.translate(stk.x,stk.y);c.rotate($('srt').value*Math.PI/180);if(stk.flip)c.scale(-1,1);
+    c.drawImage(stk.img,-w/2,-h/2,w,h);
+    if(!stamp){c.setLineDash([10,7]);c.strokeStyle='#e5352a';c.lineWidth=3*sc();c.strokeRect(-w/2-8,-h/2-8,w+16,h+16)}
+    c.restore();
+  }
+  function startPlacing(img,kind,startSize){
+    stk={img,kind,x:dc.width/2,y:Math.min(dc.height/2,W*.7),flip:false};
+    $('srt').value=0;$('ssz').value=startSize;$('place').hidden=false;overlay();
+    $('place').scrollIntoView({block:'start',behavior:'smooth'});
+  }
+  const endPlacing=()=>{stk=null;$('place').hidden=true;overlay()};
+  for(const id of['ssz','srt'])$(id).addEventListener('input',()=>overlay());
+  $('sfl').addEventListener('click',()=>{if(stk){stk.flip=!stk.flip;overlay()}});
+  $('sok').addEventListener('click',()=>{if(!stk)return;snap();overlay(true);endPlacing()});
+  $('sno').addEventListener('click',endPlacing);
+
+  /* ----- posable figures ----- */
+  const figOpts=()=>({style:$('fst').value,hair:$('fha').value,outfit:$('fou').value});
+  function syncKidOnly(){for(const el of document.querySelectorAll('.kidonly'))el.hidden=$('fst').value!=='kid'}
+  function addFigure(pose){
+    stk={kind:'figure',fig:Figures.make(figOpts(),pose),x:dc.width/2,y:Math.min(dc.height*.55,dc.height-W*.45),flip:false,rot:0,k:1};
+    $('srt').value=0;$('ssz').value=65;$('place').hidden=false;overlay();$('place').scrollIntoView({block:'start',behavior:'smooth'});
+  }
+  for(const pose of Figures.poses)$('fposes').appendChild(chip(pose,()=>{if(stk&&stk.kind==='figure'){Figures.setPose(stk.fig,pose);overlay()}else addFigure(pose)}));
+  $('fadd').addEventListener('click',()=>addFigure('Standing'));
+  for(const id of['fst','fha','fou'])$(id).addEventListener('change',()=>{syncKidOnly();if(stk&&stk.kind==='figure'){Object.assign(stk.fig,figOpts());overlay()}});
+
+  /* ----- words -----
+     Size sets the letter height; the words wrap to fit the paper. The text is drawn large on its
+     own canvas, then trimmed to exactly the inked area so no blank space is left around it. */
+  const WPX=120; /* letter size the words are drawn at before scaling */
+  const letterPx=()=>(10+$('ssz').value*1.2)*sc(); /* Size slider 8-100 -> about 20-130 dots tall */
+  async function wordsImage(){
+    const t=$('dt').value.replace(/\s+$/,'');if(!t.trim())return null;
+    const fam=$('dtf').value,font='700 '+WPX+'px '+fam,al=$('dal').value;await loadFont(fam,WPX);
+    const m=document.createElement('canvas').getContext('2d');m.font=font;
+    /* shrink if needed so the longest single word still fits across the paper */
+    const longest=Math.max(1,...t.split(/\s+/).filter(Boolean).map(w=>m.measureText(w).width));
+    const k=Math.min(letterPx()/WPX,dc.width*.94/longest),maxW=dc.width*.94/k;
+    const lines=[];
+    for(const para of t.split('\n')){
+      if(!para.trim()){lines.push('');continue}
+      let cur='';
+      for(const w of para.trim().split(/\s+/)){const tt=cur?cur+' '+w:w;if(m.measureText(tt).width>maxW&&cur){lines.push(cur);cur=w}else cur=tt}
+      lines.push(cur);
+    }
+    const lh=WPX*1.2,pad=WPX,wide=Math.max(maxW,...lines.map(l=>m.measureText(l).width));
+    const c=document.createElement('canvas');c.width=Math.ceil(wide+pad*2);c.height=Math.ceil(lines.length*lh+pad*2);
+    const x=c.getContext('2d',{willReadFrequently:true});x.font=font;x.fillStyle='#000';x.textBaseline='middle';x.textAlign=al;
+    const ax=al==='left'?pad:al==='right'?pad+wide:pad+wide/2;
+    lines.forEach((l,n)=>x.fillText(l,ax,pad+lh*n+lh/2));
+    /* trim to the ink, keeping blank lines' height */
+    const d=x.getImageData(0,0,c.width,c.height).data;let x0=c.width,x1=-1;
+    for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++)if(d[(yy*c.width+xx)*4+3]>40){if(xx<x0)x0=xx;if(xx>x1)x1=xx}
+    if(x1<0)return null;
+    const y0=Math.floor(pad*.85),y1=Math.ceil(pad+lines.length*lh+pad*.15),o=document.createElement('canvas');
+    o.width=x1-x0+1+8;o.height=y1-y0;o.getContext('2d').drawImage(c,x0-4,y0,o.width,o.height,0,0,o.width,o.height);
+    o.k=k;return o;
+  }
+  /* make the paper longer if the words wouldn't fit, and keep them on the paper */
+  function fitWords(){const h=stk.img.height*stk.img.k;if(h+40>dc.height)size(dc.width,Math.ceil(h+40),'copy');
+    stk.y=Math.max(h/2+12,Math.min(stk.y,dc.height-h/2-12))}
+  async function refreshWords(){if(!(stk&&stk.kind==='words'))return;const c=await wordsImage();if(c&&stk&&stk.kind==='words'){stk.img=c;fitWords();overlay()}}
+  $('dta').addEventListener('click',async()=>{$('ssz').value=Math.max(8,Math.min(100,+store.get('wsz',35)));const c=await wordsImage();if(!c){$('dt').focus();return}
+    startPlacing(c,'words',$('ssz').value);fitWords();overlay()});
+  for(const id of['dt','dtf','dal'])$(id).addEventListener('input',refreshWords);
+  $('ssz').addEventListener('input',()=>{if(stk&&stk.kind==='words'){store.set('wsz',$('ssz').value);refreshWords()}});
+
+  /* ----- stickers from Iconify (fetched in batches, with mirrors) ----- */
+  const HOSTS=['https://api.iconify.design/','https://api.simplesvg.com/','https://api.unisvg.com/'];
+  const COLORFUL=/^(noto|noto-v1|twemoji|emojione|emojione-v1|fxemoji|fluent-emoji|fluent-emoji-flat|fluent-color|logos|flag|flagpack|circle-flags|cif|vscode-icons|skill-icons|devicon|devicon-plain|openmoji|streamline-emojis|token|token-branded|unjs|meteocons|marketeq|flat-color-icons|icon-park|catppuccin|material-icon-theme|arcticons)$/;
+  const ICONS=new Map();
+  function svgFor(id,color,px){const d=ICONS.get(id);if(!d)return null;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+d.left+' '+d.top+' '+d.width+' '+d.height+'" width="'+px+'" height="'+Math.round(px*d.height/d.width)+'" style="color:'+color+'">'+d.body.replace(/currentColor/g,color)+'</svg>'}
+  const svgURL=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  async function loadSet(pre,names){
+    const j=await getJSON(encodeURIComponent(pre)+'.json?icons='+names.map(encodeURIComponent).join(','),HOSTS),icons=j.icons||{},aliases=j.aliases||{};
+    for(const n of names){let ic=icons[n],a=aliases[n],hops=0;while(!ic&&a&&hops++<5){ic=icons[a.parent];a=aliases[a.parent]}
+      if(ic&&typeof ic.body==='string')ICONS.set(pre+':'+n,{body:ic.body,left:ic.left??j.left??0,top:ic.top??j.top??0,width:ic.width??j.width??16,height:ic.height??j.height??16})}
+  }
+  function pickSticker(id){const svg=svgFor(id,'#000000',600);if(!svg)return;
+    const im=new Image();im.onload=()=>{startPlacing(im,'sticker',45);$('smsg').textContent='Drag the sticker on the paper, then tap \u201cStamp it\u201d.'};
+    im.onerror=()=>{$('smsg').textContent='That sticker couldn\u2019t be drawn. Try another.'};im.src=svgURL(svg)}
+  async function searchStickers(q){
+    q=q.trim();if(!q)return;const box=$('sres');box.textContent='';$('smsg').textContent='Searching\u2026';
+    try{
+      const ids=((await getJSON('search?query='+encodeURIComponent(q)+'&limit=150',HOSTS)).icons||[]).filter(id=>id.includes(':')&&!COLORFUL.test(id.split(':')[0])).slice(0,90);
+      const groups={};for(const id of ids){const [pre,n]=id.split(':');(groups[pre]=groups[pre]||[]).push(n)}
+      await Promise.all(Object.entries(groups).map(([pre,ns])=>loadSet(pre,ns.filter(n=>!ICONS.has(pre+':'+n))).catch(()=>{})));
+      let shown=0;
+      for(const id of ids){const svg=svgFor(id,'#1e2656',48);if(!svg)continue;
+        const b=document.createElement('button');b.type='button';b.title=id.split(':')[1].replace(/-/g,' ');
+        const im=document.createElement('img');im.alt=b.title;im.src=svgURL(svg);b.appendChild(im);b.addEventListener('click',()=>pickSticker(id));box.appendChild(b);shown++}
+      $('smsg').textContent=shown?shown+' stickers for \u201c'+q+'\u201d. Tap one to place it.':'No stickers found for \u201c'+q+'\u201d. Try a simpler word.';
+    }catch(e){$('smsg').textContent='Search didn\u2019t work ('+errMsg(e)+'). Are you online?'}
+  }
+  for(const w of['star','heart','snowflake','christmas tree','gift','cat','dog','dragon','unicorn','dinosaur','rocket','robot','crown','sword','dice','castle','flower','sun','moon','ghost','planet','spaceship','astronaut','alien','wizard','fairy','elf'])
+    $('chips').appendChild(chip(w,()=>{$('sq').value=w;searchStickers(w)}));
+  $('skf').addEventListener('submit',e=>{e.preventDefault();$('sq').blur();searchStickers($('sq').value)});
+
+  registerTab('draw',{canvas:dc,render(){},resize(nw,ow){size(nw,Math.round(dc.height*nw/ow),'scale')}});
+  return{
+    init(){size(W,Math.round(W*1.25));syncKidOnly()},
+    loadPicture(c){size(W,c.height);dx.drawImage(c,0,0);setMode('pen')}
+  };
+})();
+</script>
+<script>/* js/photo.js */
+/* Photo tab: turn a picture into printable dots, outlines or bold black and white */
+const Photo=(()=>{
+  const cv=$('pcv'),sh=sheet(cv);let img=null;
+  $('pf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();
+    im.onload=()=>{img=im;render()};im.onerror=()=>status('That picture could not be opened','bad');im.src=URL.createObjectURL(f)});
+  for(const id of['pm','pb','pc','pt','pr90'])$(id).addEventListener('input',render);
+  function render(){
+    if(!img)return sh.placeholder('Choose a photo');
+    const rot=$('pr90').checked,iw=rot?img.height:img.width,ih=rot?img.width:img.height,h=Math.round(ih*W/iw);
+    sh.start(h);const x=sh.x;
+    x.save();if(rot){x.translate(W,0);x.rotate(Math.PI/2);x.drawImage(img,0,0,h,W)}else x.drawImage(img,0,0,W,h);x.restore();
+    toInk(x,0,0,W,h,{mode:$('pm').value,brightness:+$('pb').value,contrast:+$('pc').value,threshold:+$('pt').value});
+  }
+  $('p2d').addEventListener('click',()=>{if(!img){$('pf').click();return}Draw.loadPicture(cv);showTab('draw')});
+  registerTab('photo',{canvas:cv,render});
+})();
+</script>
+<script>/* js/songs.js */
+/* Songs tab: built-in public-domain songs plus classic poems from PoetryDB */
+const Songs=(()=>{
+  const sh=sheet($('sgc')),PDB='https://poetrydb.org/';let piece=null,job=0;
+  const XMAS=/Jingle|Deck the|Merry Christmas|Joy to|Silent Night|Housetop|Saint Nicholas|Auld Lang|Wenceslas|Faithful|Herald|First Noel|Manger|Bethlehem|God Rest|Midnight Clear|Three Kings|Angels We|Holy Night|Twelve Days|Wassail|Three Ships|What Child|Ding Dong|Christmas Tree|Tell It on|Over the River|Toyland/;
+  const KIDS=/Twinkle|Row, Row|Mary Had|Itsy|This Old Man|MacDonald|London Bridge|Rosie|Hickory|Humpty|Baa|Diddle|Muffet|Jack and Jill|Hush|Weasel|Farmer in|Mulberry|Pat-a|Blind Mice|Rock-a|Sleeping|Old King|Sixpence|Pease|Bingo|Hot Cross|Bear Went|Skip to|Coming 'Round/;
+  const tags=t=>(XMAS.test(t)?'christmas carol carols holiday winter ':'')+(KIDS.test(t)?'kids children nursery rhyme lullaby ':'folk ')+'song songs';
+  const songRow=s=>resultButton(s[0],'Song \u00b7 '+s[1],()=>show({title:s[0],by:s[1],body:s[2]}));
+
+  async function search(q){
+    q=q.trim();const box=$('lres'),msg=$('lmsg');box.textContent='';if(!q)return;
+    const ql=q.toLowerCase(),songs=SONGS.filter(s=>(s.join(' ')+' '+tags(s[0])).toLowerCase().includes(ql));
+    songs.forEach(s=>box.appendChild(songRow(s)));
+    msg.textContent='Searching classic poems\u2026';
+    const enc=encodeURIComponent(q),get=async u=>{const j=await getJSON(u,[PDB]);return Array.isArray(j)?j:[]};
+    const [a,b]=await Promise.all([get('title/'+enc+'/title,author,linecount').catch(()=>[]),get('author/'+enc+'/title,author,linecount').catch(()=>[])]);
+    const seen=new Set(),poems=[...a,...b].filter(p=>{const k=p.title+'|'+p.author;return !seen.has(k)&&seen.add(k)}).slice(0,60);
+    for(const p of poems)box.appendChild(resultButton(p.title,'Poem \u00b7 '+p.author+' \u00b7 '+p.linecount+' lines',async()=>{
+      msg.textContent='Loading poem\u2026';
+      try{const list=await get('title/'+encodeURIComponent(p.title)+':abs'),hit=list.find(x=>x.author===p.author)||list[0];if(!hit)throw 0;
+        show({title:hit.title,by:hit.author,body:hit.lines.join('\n')})}
+      catch(e){msg.textContent='Couldn\u2019t load that poem. Try again in a moment.'}}));
+    const n=songs.length+poems.length;
+    msg.textContent=n?n+' found. Tap one to see it on the paper.':'Nothing found for \u201c'+q+'\u201d. Try a word from the title, or a poet\u2019s name.';
+  }
+  function show(p){piece=p;$('lmsg').textContent='\u201c'+p.title+'\u201d is ready to print.';render();$('sgc').scrollIntoView({block:'start',behavior:'smooth'})}
+  const asText=p=>p.title+'\n'+p.by+'\n\n'+p.body.trim();
+  async function render(){
+    if(!piece)return sh.placeholder('Find a song or poem');
+    const j=++job,fam=$('sgf').value,size=+$('sgs').value;await loadFont(fam,size*sc());if(j!==job)return;
+    layoutText(sh,asText(piece),{fam,size,bigTitle:true,subtitle:1});
+  }
+  $('lf').addEventListener('submit',e=>{e.preventDefault();$('lq').blur();search($('lq').value)});
+  for(const [label,q] of [['Carols','carol'],['Kids\u2019 songs','kids'],['Folk songs','folk'],['Emily Dickinson','Dickinson'],['Shakespeare','Shakespeare'],['Robert Frost','Frost'],['Emily Bront\u00eb','Emily Bronte'],['Edgar Allan Poe','Poe']])
+    $('lchips').appendChild(chip(label,()=>{$('lq').value=q;search(q)}));
+  for(const id of['sgf','sgs'])$(id).addEventListener('input',render);
+  $('sg2t').addEventListener('click',()=>{if(!piece)return;TextTab.setText(asText(piece));showTab('text')});
+  registerTab('songs',{canvas:$('sgc'),render});
+})();
+</script>
+<script>/* js/recipes.js */
+/* Recipes tab: TheMealDB (free test key "1") turned into printable recipe cards */
+const Recipes=(()=>{
+  const API='https://www.themealdb.com/api/json/v1/1/',sh=sheet($('rc')),MEALS=new Map();let recipe=null;
+  const meals=async path=>(await getJSON(path,[API])).meals||[];
+  function list(items,label){
+    const box=$('rres');box.textContent='';
+    for(const m of items){MEALS.set(m.idMeal,Object.assign(MEALS.get(m.idMeal)||{},m));
+      box.appendChild(resultButton(m.strMeal,[m.strCategory,m.strArea].filter(Boolean).join(' \u00b7 ')||'Tap to see the recipe',()=>open(m.idMeal)))}
+    $('rmsg').textContent=items.length?items.length+' recipes '+label+'. Tap one to make a recipe card.':'No recipes found '+label+'. Try one simple word, like \u201cchicken\u201d or \u201ccake\u201d.';
+  }
+  async function search(q){
+    q=q.trim();if(!q)return;$('rmsg').textContent='Searching\u2026';
+    const [a,b]=await Promise.all([meals('search.php?s='+encodeURIComponent(q)).catch(()=>[]),meals('filter.php?i='+encodeURIComponent(q.replace(/\s+/g,'_'))).catch(()=>[])]);
+    const seen=new Set();list([...a,...b].filter(m=>!seen.has(m.idMeal)&&seen.add(m.idMeal)).slice(0,60),'for \u201c'+q+'\u201d');
+  }
+  async function open(id){
+    $('rmsg').textContent='Loading recipe\u2026';
+    try{let m=MEALS.get(id);if(!m||!m.strInstructions){m=(await meals('lookup.php?i='+encodeURIComponent(id)))[0];if(!m)throw new Error('not found');MEALS.set(id,m)}use(m)}
+    catch(e){$('rmsg').textContent='Couldn\u2019t load that recipe ('+errMsg(e)+'). Are you online?'}
+  }
+  function steps(text){
+    let parts=String(text||'').split(/\r?\n+/).map(t=>t.trim()).filter(t=>t&&!/^(step\s*)?\d+[.):]?$/i.test(t))
+      .map(t=>t.replace(/^(step\s*\d+\s*[-:.)]?\s*|\d+\s*[.)]\s+|[\u2022\-]\s+)/i,'').trim()).filter(Boolean);
+    if(parts.length<3){const sent=parts.join(' ').match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g)||[];parts=[];for(let i=0;i<sent.length;i+=2)parts.push(sent.slice(i,i+2).join(' ').trim())}
+    return parts;
+  }
+  function use(m){
+    const ings=[];
+    for(let i=1;i<=20;i++){const ing=(m['strIngredient'+i]||'').trim(),mea=(m['strMeasure'+i]||'').trim();
+      if(ing)ings.push(!mea?ing:/^[\d\u00bc-\u00be\u2150-\u215e]/.test(mea)?mea+' '+ing:ing+' ('+mea+')')}
+    recipe={m,title:m.strMeal,sub:[m.strCategory,m.strArea].filter(Boolean).join(' \u00b7 '),ings,steps:steps(m.strInstructions),img:null};
+    $('rmsg').textContent='\u201c'+m.strMeal+'\u201d is ready to print.';render();$('rc').scrollIntoView({block:'start',behavior:'smooth'});
+    loadPhoto();
+  }
+  function loadPhoto(){
+    if(!recipe||recipe.img||recipe.noPic||!$('rpic').checked||!recipe.m.strMealThumb)return;
+    const mine=recipe,im=new Image();im.crossOrigin='anonymous';im.onload=()=>{if(recipe===mine){recipe.img=im;render()}};im.src=recipe.m.strMealThumb;
+  }
+  function render(){
+    if(!recipe)return sh.placeholder('Find a recipe to start');
+    const R=recipe,s=sc(),pad=16*s,max=W-pad*2,tPx=26*s,hPx=19*s,bPx=15*s,box=$('rbox').checked,pic=$('rpic').checked&&R.img,x=sh.x;
+    const tl=sh.wrap(R.title,max,tPx,800),ing=R.ings.map(t=>sh.wrap(t,max-(box?24*s:14*s),bPx,500)),st=R.steps.map(t=>sh.stepWrap(t,bPx));
+    const picH=pic?Math.round(max*R.img.height/R.img.width):0;
+    const h=pad+tl.length*tPx*1.1+(R.sub?22*s:6*s)+(pic?picH+14*s:0)+hPx*1.8+ing.reduce((a,l)=>a+l.length*bPx*1.35+5*s,0)+14*s+hPx*1.8+sh.stepsHeight(st,bPx)+50*s+pad;
+    sh.start(h);let y=pad;
+    tl.forEach(l=>{sh.font(tPx,800);x.fillText(l,W/2,y+tPx*.55);y+=tPx*1.1});
+    if(R.sub){sh.font(13*s,500);x.fillText(R.sub,W/2,y+9*s);y+=22*s}else y+=6*s;
+    if(pic){
+      try{x.drawImage(R.img,pad,y,max,picH);toInk(x,Math.round(pad),Math.round(y),Math.round(max),picH,{brightness:20});y+=picH+14*s}
+      catch(e){R.img=null;R.noPic=true;$('rmsg').textContent='This recipe\u2019s photo can\u2019t be printed, so it\u2019s left out.';return render()}
+    }
+    const head=t=>{x.textAlign='left';sh.font(hPx,800);x.fillText(t,pad,y+hPx*.6);y+=hPx*1.1;sh.line(pad,y,W-pad,y,2*s);y+=hPx*.7};
+    head('Ingredients');
+    for(const lines of ing){const x0=pad+(box?24*s:14*s);
+      if(box){x.lineWidth=1.5*s;x.strokeRect(pad,y+bPx*.15,bPx*.85,bPx*.85)}else{x.beginPath();x.arc(pad+4*s,y+bPx*.6,3*s,0,Math.PI*2);x.fill()}
+      x.textAlign='left';sh.font(bPx,500);lines.forEach((l,j)=>x.fillText(l,x0,y+bPx*.6+j*bPx*1.35));y+=lines.length*bPx*1.35+5*s}
+    y+=14*s;head('Steps');y=sh.steps(st,y,bPx);
+    x.textAlign='center';sh.font(16*s,700);x.fillText('\u2605 Cook with a grown-up! \u2605',W/2,y+22*s);
+  }
+  $('rf').addEventListener('submit',e=>{e.preventDefault();$('rq').blur();search($('rq').value)});
+  $('rrand').addEventListener('click',async()=>{$('rmsg').textContent='Picking a surprise\u2026';try{use((await meals('random.php'))[0])}catch(e){$('rmsg').textContent='Couldn\u2019t get a recipe ('+errMsg(e)+'). Are you online?'}});
+  for(const [label,cat] of [['Breakfast','Breakfast'],['Dessert','Dessert'],['Pasta','Pasta'],['Chicken','Chicken'],['Vegetarian','Vegetarian'],['Sides','Side'],['Starters','Starter'],['Seafood','Seafood']])
+    $('rchips').appendChild(chip(label,async()=>{$('rmsg').textContent='Loading '+label.toLowerCase()+'\u2026';try{list(await meals('filter.php?c='+encodeURIComponent(cat)),'in '+label)}catch(e){$('rmsg').textContent='Couldn\u2019t load '+label+' ('+errMsg(e)+').'}}));
+  $('rpic').addEventListener('change',()=>{loadPhoto();render()});
+  $('rbox').addEventListener('change',render);
+  registerTab('recipe',{canvas:$('rc'),render});
+})();
+</script>
+<script>/* js/puzzles.js */
+/* Puzzles tab: word search, maze, bingo, riddles, math and game rules */
+const Puzzles=(()=>{
+  const sh=sheet($('zc')),x=sh.x;let puzzle=null;
+  const msg=t=>$('zmsg').textContent=t;
+  const title=d=>$('zt').value.trim()||d;
+  function heading(t,pad){sh.font(26*sc(),800);x.textAlign='center';x.fillText(t,W/2,pad+16*sc());return pad+40*sc()}
+  function upsideDown(lines,y0){ /* answers rotated 180 degrees, so you flip the strip to read them */
+    const s=sc(),px=12*s,h=lines.length*px*1.4;
+    sh.line(16*s,y0,W-16*s,y0,s,[4*s,4*s]);
+    x.save();x.translate(W/2,y0+12*s+h/2);x.rotate(Math.PI);x.textAlign='center';sh.font(px,500);
+    lines.forEach((l,i)=>x.fillText(l,0,-h/2+px*.7+i*px*1.4));x.restore();
+  }
+  const upsideHeight=lines=>24*sc()+lines.length*12*sc()*1.4;
+
+  /* ---- word search ---- */
+  const words={
+    make(){
+      const n=+$('zn').value,hard=$('zh').checked;
+      const list=[...new Set($('zw').value.split(/[\n,]+/).map(w=>w.toUpperCase().replace(/[^A-Z]/g,'')).filter(w=>w.length>1&&w.length<=n))].sort((a,b)=>b.length-a.length);
+      const dirs=hard?[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]]:[[1,0],[0,1],[1,1]],g=Array(n*n).fill(''),placed=[];
+      for(const w of list)for(let t=0;t<300;t++){const [dX,dY]=dirs[rnd(dirs.length)],x0=rnd(n),y0=rnd(n),x1=x0+dX*(w.length-1),y1=y0+dY*(w.length-1);
+        if(x1<0||x1>=n||y1<0||y1>=n)continue;
+        let ok=true;for(let i=0;i<w.length;i++){const c=g[(y0+dY*i)*n+x0+dX*i];if(c&&c!==w[i]){ok=false;break}}
+        if(!ok)continue;for(let i=0;i<w.length;i++)g[(y0+dY*i)*n+x0+dX*i]=w[i];placed.push({w,x0,y0,x1,y1});break}
+      const AZ='ABCDEFGHIJKLMNOPRSTUVWY';for(let i=0;i<g.length;i++)if(!g[i])g[i]=AZ[rnd(AZ.length)];
+      msg(placed.length<list.length?'Fit '+placed.length+' of '+list.length+' words. Try a bigger grid.':'Fit all '+placed.length+' words.');
+      return{n,g,placed:placed.sort((a,b)=>a.w.localeCompare(b.w))};
+    },
+    draw({n,g,placed}){
+      const s=sc(),pad=14*s,cell=(W-pad*2)/n,t=$('zt').value.trim(),listPx=15*s,rows=Math.ceil(placed.length/2);
+      const top=pad+(t?40*s:0),gridH=cell*n,listTop=top+gridH+24*s;
+      sh.start(listTop+rows*listPx*1.5+pad);if(t)heading(t,pad);
+      if($('za').checked)for(const p of placed){const ax=pad+(p.x0+.5)*cell,ay=top+(p.y0+.5)*cell,bx=pad+(p.x1+.5)*cell,by=top+(p.y1+.5)*cell;
+        x.lineCap='round';x.strokeStyle='#000';sh.line(ax,ay,bx,by,cell*.8);x.strokeStyle='#fff';sh.line(ax,ay,bx,by,cell*.8-3*s);x.strokeStyle='#000'}
+      sh.font(cell*.62);x.textAlign='center';
+      for(let r=0;r<n;r++)for(let c=0;c<n;c++)x.fillText(g[r*n+c],pad+(c+.5)*cell,top+(r+.5)*cell+cell*.04);
+      x.lineWidth=2*s;x.strokeRect(pad-4*s,top-4*s,gridH+8*s,gridH+8*s);
+      sh.font(listPx,600);x.textAlign='left';
+      placed.forEach((p,i)=>{const cx=pad+(i%2)*(W-pad*2)/2,cy=listTop+Math.floor(i/2)*listPx*1.5;x.lineWidth=1.5*s;x.strokeRect(cx,cy-listPx*.4,listPx*.8,listPx*.8);x.fillText(p.w,cx+listPx*1.3,cy)});
+    }
+  };
+
+  /* ---- maze ---- */
+  const maze={
+    make(){
+      const c=+$('zm').value,r=Math.round(c*1.4),N=c*r,style=$('zms').value,right=new Uint8Array(N).fill(1),down=new Uint8Array(N).fill(1),seen=new Uint8Array(N);
+      const open=(i,j)=>{if(j===i+1)right[i]=0;else if(j===i-1)right[j]=0;else if(j===i+c)down[i]=0;else down[j]=0};
+      const nbrs=i=>{const x=i%c,y=(i/c)|0,o=[];if(x>0)o.push(i-1);if(x<c-1)o.push(i+1);if(y>0)o.push(i-c);if(y<r-1)o.push(i+c);return o};
+      if(style==='winding'){ /* recursive backtracker: long twisty corridors */
+        const stack=[0];seen[0]=1;
+        while(stack.length){const i=stack[stack.length-1],nb=nbrs(i).filter(j=>!seen[j]);if(!nb.length){stack.pop();continue}const j=nb[rnd(nb.length)];open(i,j);seen[j]=1;stack.push(j)}
+      }else{ /* randomized Prim's: lots of forks and short dead ends */
+        const s0=rnd(N),front=[];seen[s0]=1;for(const j of nbrs(s0))front.push([s0,j]);
+        while(front.length){const k=rnd(front.length),[i,j]=front[k];front[k]=front[front.length-1];front.pop();if(seen[j])continue;seen[j]=1;open(i,j);for(const q of nbrs(j))if(!seen[q])front.push([j,q])}
+        if(style==='loops'){const extra=Math.max(2,Math.round(N*.05));let done=0,tries=0;
+          while(done<extra&&tries++<N*20){const i=rnd(N),x=i%c,y=(i/c)|0;if(rnd(2)){if(x<c-1&&right[i]){right[i]=0;done++}}else if(y<r-1&&down[i]){down[i]=0;done++}}}
+      }
+      const prev=new Int32Array(N).fill(-1),q=[0];prev[0]=0; /* shortest route for the answer key */
+      while(q.length){const i=q.shift(),x=i%c,y=(i/c)|0,go=j=>{if(prev[j]<0){prev[j]=i;q.push(j)}};
+        if(x<c-1&&!right[i])go(i+1);if(x>0&&!right[i-1])go(i-1);if(y<r-1&&!down[i])go(i+c);if(y>0&&!down[i-c])go(i-c)}
+      const path=[];for(let i=N-1;i!==0;i=prev[i])path.push(i);path.push(0);
+      msg('A fresh '+c+' \u00d7 '+r+' maze.');return{c,r,right,down,path};
+    },
+    draw({c,r,right,down,path}){
+      const s=sc(),pad=14*s,cell=(W-pad*2)/c,t=$('zt').value.trim(),top=pad+(t?40*s:0)+22*s;
+      sh.start(top+cell*r+30*s+pad);if(t)heading(t,pad);
+      sh.font(14*s);x.textAlign='left';x.fillText('\u2193 Start',pad,top-12*s);x.textAlign='right';x.fillText('Finish \u2193',W-pad,top+cell*r+14*s);
+      x.lineCap='square';x.lineWidth=Math.max(2,cell*.14);x.beginPath();
+      x.moveTo(pad+cell,top);x.lineTo(W-pad,top);x.moveTo(pad,top);x.lineTo(pad,top+cell*r);
+      for(let y=0;y<r;y++)for(let xx=0;xx<c;xx++){const i=y*c+xx,X=pad+xx*cell,Y=top+y*cell;
+        if(right[i]){x.moveTo(X+cell,Y);x.lineTo(X+cell,Y+cell)}
+        if(down[i]&&!(y===r-1&&xx===c-1)){x.moveTo(X,Y+cell);x.lineTo(X+cell,Y+cell)}}
+      x.stroke();
+      if($('za').checked){x.lineWidth=Math.max(2,cell*.25);x.lineCap='round';x.lineJoin='round';x.setLineDash([cell*.3,cell*.35]);x.beginPath();
+        path.forEach((i,k)=>{const X=pad+(i%c+.5)*cell,Y=top+(((i/c)|0)+.5)*cell;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();x.setLineDash([])}
+    }
+  };
+
+  /* ---- bingo ---- */
+  const bingo={
+    make(){
+      const items=[...new Set($('zb').value.split(/\n|,/).map(t=>t.trim()).filter(Boolean))],free=$('zf').checked,need=free?24:25,k=+$('zk').value;
+      if(items.length<need){msg('Bingo needs at least '+need+' squares. You have '+items.length+'.');return null}
+      const cards=[];for(let i=0;i<k;i++){const pick=shuffle(items.slice()).slice(0,need);if(free)pick.splice(12,0,'FREE');cards.push(pick)}
+      msg(k+' bingo card'+(k>1?'s':'')+' from '+items.length+' squares.');return{cards};
+    },
+    draw({cards}){
+      const s=sc(),pad=12*s,cell=(W-pad*2)/5,head=44*s,cardH=head+cell*5,gap=40*s;
+      sh.start(pad+cards.length*cardH+(cards.length-1)*gap+pad);
+      cards.forEach((card,ci)=>{const top=pad+ci*(cardH+gap);
+        if(ci)sh.line(pad,top-gap/2,W-pad,top-gap/2,1.5*s,[8*s,6*s]);
+        x.textAlign='center';sh.font(34*s,800);'BINGO'.split('').forEach((L,i)=>x.fillText(L,pad+(i+.5)*cell,top+head/2));
+        x.lineWidth=2*s;
+        card.forEach((t,i)=>{const cx=pad+(i%5)*cell,cy=top+head+((i/5)|0)*cell;x.strokeRect(cx,cy,cell,cell);
+          let px=cell*.2,lines;do{lines=sh.wrap(t,cell-6*s,px,600);px-=1}while((lines.length*px*1.15>cell-6*s||lines.some(l=>x.measureText(l).width>cell-4*s))&&px>7*s);
+          lines.forEach((l,j)=>x.fillText(l,cx+cell/2,cy+cell/2+(j-(lines.length-1)/2)*px*1.15))})});
+    }
+  };
+
+  /* ---- riddles: deal from a shuffled deck so none repeat until all have been seen ---- */
+  function dealRiddles(k){
+    let deck=[];try{deck=JSON.parse(store.get('riddleDeck','[]')).filter(i=>i<RIDDLES.length)}catch(e){}
+    const out=[];while(out.length<k){if(!deck.length)deck=shuffle([...RIDDLES.keys()]);out.push(deck.pop())}
+    store.set('riddleDeck',JSON.stringify(deck));return{out,left:deck.length};
+  }
+  const riddles={
+    make(){const k=+$('zrc').value,{out,left}=dealRiddles(k);msg(left+' of '+RIDDLES.length+' riddles still to come before any repeat.');return{list:out.map(i=>RIDDLES[i])}},
+    draw({list}){
+      const s=sc(),pad=16*s,max=W-pad*2,qPx=18*s,up=$('zu').checked;
+      const qs=list.map(r=>sh.wrap(r[0],max-28*s,qPx,600)),ans=up?list.flatMap((r,i)=>sh.wrap((i+1)+'. '+r[1],max,12*s,500)):[];
+      sh.start(pad+40*s+qs.reduce((h,q)=>h+q.length*qPx*1.3+50*s,0)+(up?upsideHeight(ans):0)+pad);
+      let y=heading(title('Riddles'),pad);
+      qs.forEach((q,i)=>{x.textAlign='left';sh.font(qPx,800);x.fillText((i+1)+'.',pad,y+qPx*.6);
+        sh.font(qPx,600);q.forEach((l,j)=>x.fillText(l,pad+28*s,y+qPx*.6+j*qPx*1.3));
+        y+=q.length*qPx*1.3+14*s;sh.line(pad+28*s,y+14*s,W-pad,y+14*s,1.5*s);y+=36*s});
+      if(up)upsideDown(ans,y);
+    }
+  };
+
+  /* ---- math ---- */
+  function problem(op,L){
+    if(op==='add'){const R=[[1,10,1,10],[10,99,1,9],[10,99,10,99],[100,999,100,999]][L],a=ri(R[0],R[1]),b=ri(R[2],R[3]);return{a,b,s:'+',ans:a+b}}
+    if(op==='sub'){const R=[[2,10],[10,50],[20,99],[100,999]][L],a=ri(R[0],R[1]),b=[ri(0,a),ri(1,Math.min(20,a)),ri(10,a),ri(100,a)][L];return{a,b,s:'\u2212',ans:a-b}}
+    if(op==='mul'){const R=[[0,5,1,5],[2,10,2,10],[2,12,2,12],[11,99,11,99]][L],a=ri(R[0],R[1]),b=ri(R[2],R[3]);return{a,b,s:'\u00d7',ans:a*b}}
+    if(op==='div'){const R=[[1,5,1,5],[2,10,2,10],[2,12,2,20],[3,25,10,99]][L],d=ri(R[0],R[1]),q=ri(R[2],R[3]);return{a:d*q,b:d,s:'\u00f7',ans:q}}
+    return problem(['add','sub','mul','div'][rnd(4)],L);
+  }
+  const NAMES=['Mia','Leo','Ava','Sam','Zoe','Max','Lily','Ben','Ruby','Theo','Nora','Eli'];
+  const THINGS=['stickers','marbles','cookies','apples','trading cards','books','seashells','crayons','acorns','buttons','cupcakes','pennies'];
+  const pickOne=a=>a[rnd(a.length)];
+  function wordProblem(L){
+    const op=L===0?pickOne(['add','sub']):pickOne(['add','sub','mul','div']),n=pickOne(NAMES),t=pickOne(THINGS);
+    let m=pickOne(NAMES);while(m===n)m=pickOne(NAMES);
+    let p;do{p=problem(op,Math.min(L,2))}while(p.a<1||p.b<1||p.ans<1);
+    const T={
+      add:[`${n} has ${p.a} ${t}. ${m} gives ${n} ${p.b} more. How many ${t} does ${n} have now?`,`${n} found ${p.a} ${t} on Monday and ${p.b} on Tuesday. How many ${t} did ${n} find in all?`,`There are ${p.a} ${t} in one box and ${p.b} in another. How many ${t} are there altogether?`],
+      sub:[`${n} had ${p.a} ${t} and gave ${p.b} to ${m}. How many ${t} does ${n} have left?`,`There were ${p.a} ${t} on the table. ${n} took ${p.b} of them. How many are still on the table?`,`${n} has ${p.a} ${t}. ${m} has ${p.b}. How many more ${t} does ${n} have than ${m}?`],
+      mul:[`There are ${p.a} bags with ${p.b} ${t} in each bag. How many ${t} are there in all?`,`${n} makes ${p.a} rows of ${t} with ${p.b} in each row. How many ${t} is that?`,`Each of ${p.a} friends brings ${p.b} ${t} to the party. How many ${t} come to the party?`],
+      div:[`${n} shares ${p.a} ${t} equally among ${p.b} friends. How many ${t} does each friend get?`,`${p.a} ${t} are packed into boxes of ${p.b}. How many boxes are filled?`,`${n} puts ${p.a} ${t} into ${p.b} equal piles. How many ${t} are in each pile?`]
+    }[op];
+    return{text:pickOne(T),ans:p.ans};
+  }
+  const math={
+    make(){const op=$('zop').value,L=+$('zl').value||0,k=+$('zmc').value,list=[];
+      for(let i=0;i<k;i++)list.push(op==='word'?wordProblem(L):problem(op,L));
+      msg(k+' new '+$('zl').selectedOptions[0].textContent.toLowerCase()+' problems.');return{op,list}},
+    draw({op,list}){
+      const s=sc(),pad=16*s,max=W-pad*2,up=$('zu').checked,ans=up?sh.wrap(list.map((p,i)=>(i+1)+') '+p.ans).join('   '),max,12*s,500):[];
+      let y;
+      if(op==='word'){
+        const bPx=16*s,blocks=list.map(p=>sh.wrap(p.text,max-26*s,bPx,500));
+        sh.start(pad+40*s+blocks.reduce((h,b)=>h+b.length*bPx*1.35+46*s,0)+(up?upsideHeight(ans):0)+pad);
+        y=heading(title('Math practice'),pad);
+        blocks.forEach((b,i)=>{x.textAlign='left';sh.font(bPx,800);x.fillText((i+1)+'.',pad,y+bPx*.7);
+          sh.font(bPx,500);b.forEach((l,j)=>x.fillText(l,pad+26*s,y+bPx*.7+j*bPx*1.35));
+          y+=b.length*bPx*1.35+10*s;sh.font(bPx,600);x.fillText('Answer:',pad+26*s,y+bPx*.7);
+          sh.line(pad+26*s+x.measureText('Answer: ').width,y+bPx*1.1,W-pad,y+bPx*1.1,1.5*s);y+=36*s});
+      }else{ /* worksheet style: two per row, numbers stacked like on paper */
+        const cw=max/2,nPx=(list.some(p=>String(p.a).length>2||String(p.b).length>2)?26:30)*s,rowH=nPx*3.9,rows=Math.ceil(list.length/2);
+        sh.start(pad+40*s+rows*rowH+(up?upsideHeight(ans):0)+pad);
+        y=heading(title('Math practice'),pad);
+        list.forEach((p,i)=>{const cx=pad+(i%2)*cw,cy=y+Math.floor(i/2)*rowH;
+          x.textAlign='left';sh.font(13*s);x.fillText((i+1)+')',cx+4*s,cy+8*s);sh.font(nPx);
+          if(p.s==='\u00f7'){x.textAlign='center';x.fillText(p.a+' \u00f7 '+p.b+' =',cx+cw/2,cy+nPx*1.2);sh.line(cx+cw*.25,cy+nPx*2.9,cx+cw*.75,cy+nPx*2.9,2*s);return}
+          const rt=cx+cw*.72,wid=Math.max(x.measureText(String(p.a)).width,x.measureText(String(p.b)).width)+nPx*1.1;
+          x.textAlign='right';x.fillText(String(p.a),rt,cy+nPx*.9);x.fillText(String(p.b),rt,cy+nPx*2);
+          x.textAlign='left';x.fillText(p.s,rt-wid,cy+nPx*2);sh.line(rt-wid,cy+nPx*2.65,rt+2*s,cy+nPx*2.65,2.5*s)});
+        y+=rows*rowH;
+      }
+      if(up)upsideDown(ans,y);
+    }
+  };
+
+  /* ---- game rules ---- */
+  let gameTag='';
+  function listGames(){
+    const q=$('gq').value.trim().toLowerCase(),box=$('gres');box.textContent='';
+    const hits=GAMES.filter(g=>(!gameTag||g.t.includes(gameTag))&&(!q||(g.n+' '+g.t.join(' ')+' '+g.need+' '+g.how.join(' ')).toLowerCase().includes(q)));
+    for(const g of hits)box.appendChild(resultButton(g.n,g.p+' players \u00b7 '+g.t.join(', '),()=>{puzzle={kind:'games',data:{g}};draw();$('zc').scrollIntoView({block:'start',behavior:'smooth'})}));
+    msg(hits.length+' of '+GAMES.length+' games. Tap one to see its rules page.');
+  }
+  for(const t of['outdoor','indoor','party','car','quiet','cards','paper','little ones'])
+    $('gtags').appendChild(chip(t,()=>{gameTag=gameTag===t?'':t;for(const b of $('gtags').children)b.setAttribute('aria-pressed',b.textContent===gameTag);listGames()}));
+  $('gq').addEventListener('input',listGames);
+  const games={
+    make(){if(!$('gres').children.length)listGames();return{g:GAMES[rnd(GAMES.length)]}},
+    draw({g}){
+      const s=sc(),pad=16*s,max=W-pad*2,tPx=30*s,mPx=14*s,bPx=16*s;
+      const tl=sh.wrap(g.n,max,tPx,800),meta=['Players: '+g.p,'You need: '+g.need,'Good for: '+g.t.join(', ')].flatMap(m=>sh.wrap(m,max,mPx,500)),st=g.how.map(h=>sh.stepWrap(h,bPx));
+      sh.start(pad+tl.length*tPx*1.1+10*s+meta.length*mPx*1.4+18*s+sh.stepsHeight(st,bPx)+40*s+pad);
+      let y=pad;x.textAlign='center';
+      tl.forEach(l=>{sh.font(tPx,800);x.fillText(l,W/2,y+tPx*.55);y+=tPx*1.1});
+      y+=10*s;sh.font(mPx,500);meta.forEach(l=>{x.fillText(l,W/2,y+mPx*.6);y+=mPx*1.4});
+      y+=6*s;sh.line(pad,y,W-pad,y,2*s);y+=12*s;y=sh.steps(st,y,bPx);
+      x.textAlign='center';sh.font(18*s,700);x.fillText('\u2605 Have fun! \u2605',W/2,y+18*s);
+    }
+  };
+
+  const KINDS={words,maze,bingo,riddles,math,games};
+  const BUTTON={games:'Random game',riddles:'New riddles',math:'New problems'};
+  function draw(){if(!puzzle||!puzzle.data)return sh.placeholder('Add more squares to make a card');KINDS[puzzle.kind].draw(puzzle.data)}
+  function render(fresh){
+    const k=$('zy').value,answersKey=k==='words'||k==='maze',upside=k==='riddles'||k==='math';
+    for(const el of document.querySelectorAll('[data-z]'))el.hidden=el.dataset.z!==k;
+    $('zaw').hidden=!answersKey;$('zuw').hidden=!upside;$('ztw').hidden=k==='games'||k==='bingo';$('znew').textContent=BUTTON[k]||'New puzzle';
+    if(fresh===true||!puzzle||puzzle.kind!==k)puzzle={kind:k,data:KINDS[k].make()};
+    draw();
+  }
+  for(const id of['zy','zn','zh','zm','zms','zk','zf','zrc','zop','zl','zmc','zw','zb'])$(id).addEventListener('change',()=>render(true));
+  for(const id of['za','zt','zu'])$(id).addEventListener('input',()=>render(false));
+  $('znew').addEventListener('click',()=>render(true));
+  registerTab('puzzle',{canvas:$('zc'),render:()=>render(false)});
+})();
+</script>
+<script>/* js/main.js */
+/* Start-up: tabs, saved settings, paper width, print and save buttons */
+fillFontMenus();
+persist(['dal','pen','bsz','conn','fst','fha','fou','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
+  'zy','zt','zw','zn','zh','zm','zms','zb','zk','zf','zrc','zop','zl','zmc','zu','sw','sc','sf','cu','bf']);
+W=+$('sw').value;
+$('th').value=document.documentElement.dataset.theme;
+$('th').addEventListener('change',()=>{document.documentElement.dataset.theme=$('th').value;store.set('th',$('th').value)});
+
+let tab='draw';
+function showTab(name){
+  if(!TABS[name])name='draw';tab=name;store.set('tab',name);
+  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===name);
+  for(const p of document.querySelectorAll('main .pane'))p.hidden=p.id!==name;
+}
+for(const b of document.querySelectorAll('#tabs button'))b.addEventListener('click',()=>showTab(b.dataset.t));
+
+$('sw').addEventListener('change',()=>{const ow=W;W=+$('sw').value;
+  for(const t of Object.values(TABS)){if(t.resize)t.resize(W,ow);else t.render()}});
+
+const current=()=>TABS[tab].canvas;
+$('pr').addEventListener('click',()=>Printer.printCanvas(current()));
+$('sv').addEventListener('click',()=>{const a=document.createElement('a');a.href=current().toDataURL('image/png');a.download=tab+'-print.png';document.body.appendChild(a);a.click();a.remove()});
+
+Draw.init();
+for(const [name,t] of Object.entries(TABS))if(name!=='draw')t.render();
+if(document.fonts)document.fonts.ready.then(()=>{TABS.text.render();TABS.songs.render()});
+showTab(store.get('tab','draw'));
+Printer.checkServer(true);
+</script>
+</body>
+</html>

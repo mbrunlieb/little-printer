@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('lp-th')||'galaxy'}catch(e){document.documentElement.dataset.theme='galaxy'}</script>
+<title>Nina’s Magic Printer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Orbitron:wght@400;500;700;900&family=Exo+2:wght@400;500;600&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=Uncial+Antiqua&family=Lobster&family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Caveat:wght@600&family=Mountains+of+Christmas:wght@700&family=Press+Start+2P&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Nina’s Magic Printer</h1>
+    <div class="conn"><button id="bt">Connect printer</button><span id="st" role="status">Not connected</span></div>
+  </header>
+  <nav id="tabs">
+    <button data-t="draw">Draw</button>
+    <button data-t="text">Text</button>
+    <button data-t="photo">Photo</button>
+    <button data-t="songs">Songs &amp; poems</button>
+    <button data-t="recipe">Recipes</button>
+    <button data-t="puzzle">Puzzles</button>
+  </nav>
+</div>
+
+<main class="wrap">
+
+  <!-- DRAW -->
+  <section id="draw" class="pane">
+    <div class="tools">
+      <div class="seg">
+        <button id="un">Undo</button>
+        <button id="cl">Clear</button>
+        <button id="lg">Longer</button>
+      </div>
+      <div class="seg" id="modes">
+        <button data-m="pen" aria-pressed="true">Pen</button>
+        <button data-m="words" aria-pressed="false">Words</button>
+        <button data-m="stickers" aria-pressed="false">Stickers</button>
+        <button data-m="figures" aria-pressed="false">Figures</button>
+      </div>
+
+      <div data-mode="pen">
+        <label for="pen">Pen size <span id="pens"></span></label>
+        <input id="pen" type="range" min="0" max="100" value="18">
+        <label>Brush</label>
+        <div id="brushes" class="swatches" role="group" aria-label="Brush pattern"></div>
+        <div class="row" style="align-items:center">
+          <button id="er" aria-pressed="false">Eraser</button>
+          <select id="bsz" aria-label="Pattern size" style="flex:1;width:auto"><option value="1">Small pattern</option><option value="2" selected>Medium pattern</option><option value="3">Large pattern</option></select>
+        </div>
+        <p class="note">Pattern brushes paint a hidden pattern into the paper, like scratch art. What you see is what prints: black ink only.</p>
+      </div>
+
+      <div data-mode="words" hidden>
+        <label for="dt">Words to place</label>
+        <textarea id="dt" rows="2" placeholder="Happy birthday!"></textarea>
+        <div class="two">
+          <div><label for="dtf">Font</label><select id="dtf"></select></div>
+          <div><label for="dal">Line up</label><select id="dal"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
+        </div>
+        <div class="row"><button id="dta" class="go">Place words</button></div>
+        <p class="note">Long words wrap onto new lines to fit the paper. Use Size to make the letters bigger or smaller.</p>
+      </div>
+
+      <div data-mode="stickers" hidden>
+        <form id="skf" class="search" style="margin-top:14px"><input id="sq" type="search" placeholder="Search: cat, dragon, snowflake…" aria-label="Search stickers" autocomplete="off"><button>Search</button></form>
+        <div id="chips" class="chips"></div>
+        <div id="sres" class="stickers"></div>
+        <p class="note" id="smsg">Stickers come from Iconify’s free, open icon collections.</p>
+      </div>
+      <div data-mode="figures" hidden>
+        <div class="two">
+          <div><label for="fst">Style</label><select id="fst"><option value="kid">Kid</option><option value="doll">Mannequin</option></select></div>
+          <div class="kidonly"><label for="fha">Hair</label><select id="fha"><option value="short">Short</option><option value="long">Long</option><option value="ponytail">Ponytail</option><option value="pigtails">Pigtails</option><option value="bun">Bun</option><option value="none">None</option></select></div>
+        </div>
+        <div class="kidonly"><label for="fou">Outfit</label><select id="fou"><option value="dress">Dress</option><option value="shirt">Striped shirt &amp; pants</option><option value="cape">Hero cape</option></select></div>
+        <label>Pose</label>
+        <div id="fposes" class="chips" style="margin-top:4px"></div>
+        <div class="row"><button id="fadd" class="go">Add figure</button></div>
+        <p class="note">Drag the red dots to pose. Elbows and knees bend; hands and feet pull the whole arm or leg; the blue hip dot (or the body) moves the figure. Then tap Stamp it, and add another figure to build a scene.</p>
+      </div>
+      <p class="note">Print and save are at the bottom of the page.</p>
+    </div>
+    <div class="pw">
+      <div class="place" id="place" hidden>
+        <label for="ssz">Size</label><input id="ssz" type="range" min="8" max="100" value="45">
+        <label for="srt">Turn</label><input id="srt" type="range" min="-180" max="180" value="0">
+        <div class="row"><button id="sok" class="go">Stamp it</button><button id="sfl">Flip</button><button id="sno">Cancel</button></div>
+        <p class="note">Drag it on the paper to move it.</p>
+      </div>
+      <div class="paper"><div class="cv"><canvas id="dc"></canvas><canvas id="ov"></canvas></div></div>
+      <p class="hint">To scroll, swipe beside the paper or use two fingers on it.</p>
+    </div>
+  </section>
+
+  <!-- TEXT -->
+  <section id="text" class="pane" hidden>
+    <div class="tools">
+      <label for="tx">Text</label>
+      <textarea id="tx" rows="8" style="min-height:200px">Type anything here.
+
+It wraps to fit the paper.</textarea>
+      <div class="two">
+        <div><label for="tf">Font</label><select id="tf" class="fonts"></select></div>
+        <div><label for="ta">Align</label><select id="ta"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></div>
+      </div>
+      <label for="ts">Size</label><input id="ts" type="range" min="14" max="72" value="30">
+      <label for="tl">Line spacing</label><input id="tl" type="range" min="1" max="2" step="0.05" value="1.25">
+      <label class="check"><input id="tb" type="checkbox"> Bold</label>
+      <label class="check"><input id="tz" type="checkbox"> Make the first line a big title</label>
+      <p class="note">Looking for songs or poems? Try the Songs tab.</p>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="tc"></canvas></div></div>
+  </section>
+
+  <!-- PHOTO -->
+  <section id="photo" class="pane" hidden>
+    <div class="tools">
+      <label for="pf">Choose a photo or picture</label>
+      <input id="pf" type="file" accept="image/*">
+      <label for="pm">Style</label>
+      <select id="pm">
+        <option value="dither">Photo (dotted shading)</option>
+        <option value="sketch">Sketch (outlines)</option>
+        <option value="threshold">Bold (pure black &amp; white)</option>
+      </select>
+      <label for="pb">Brightness</label><input id="pb" type="range" min="-100" max="100" value="15">
+      <label for="pc">Contrast</label><input id="pc" type="range" min="-100" max="100" value="10">
+      <label for="pt">Detail / darkness</label><input id="pt" type="range" min="40" max="220" value="128">
+      <label class="check"><input id="pr90" type="checkbox"> Turn sideways (bigger print of wide photos)</label>
+      <div class="row"><button id="p2d">Draw on it</button></div>
+      <p class="note">Great for comics: send a panel to Draw, white out the speech bubbles with the eraser, then use Words to write new ones. Thermal paper prints darker than screens, so a little extra brightness helps.</p>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="pcv"></canvas></div></div>
+  </section>
+
+  <!-- SONGS & POEMS -->
+  <section id="songs" class="pane" hidden>
+    <div class="tools">
+      <label for="lq">Find a song or poem</label>
+      <form id="lf" class="search"><input id="lq" type="search" placeholder="carol, snow, Dickinson, moon…" autocomplete="off"><button>Find</button></form>
+      <div id="lchips" class="chips"></div>
+      <div id="lres" class="results"></div>
+      <p class="note" id="lmsg">Classic carols, kids’ songs and poems that are free to use.</p>
+      <div class="two">
+        <div><label for="sgf">Font</label><select id="sgf" class="fonts"></select></div>
+        <div><label for="sgs">Size</label><input id="sgs" type="range" min="14" max="44" value="22"></div>
+      </div>
+      <div class="row"><button id="sg2t">Edit in Text tab</button></div>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="sgc"></canvas></div></div>
+  </section>
+
+  <!-- RECIPES -->
+  <section id="recipe" class="pane" hidden>
+    <div class="tools">
+      <label for="rq">Find a recipe</label>
+      <form id="rf" class="search"><input id="rq" type="search" placeholder="pancakes, cake, soup, banana…" autocomplete="off"><button>Find</button></form>
+      <div id="rchips" class="chips"></div>
+      <div class="row"><button id="rrand">Surprise me</button></div>
+      <div id="rres" class="results"></div>
+      <label class="check"><input id="rpic" type="checkbox" checked> Include the photo</label>
+      <label class="check"><input id="rbox" type="checkbox" checked> Checkboxes next to ingredients</label>
+      <p class="note" id="rmsg">Recipes come from TheMealDB, a free recipe collection. Search by a dish or by an ingredient you have.</p>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="rc"></canvas></div></div>
+  </section>
+
+  <!-- PUZZLES & GAMES -->
+  <section id="puzzle" class="pane" hidden>
+    <div class="tools">
+      <label for="zy">Make a…</label>
+      <select id="zy">
+        <option value="words">Word search</option>
+        <option value="maze">Maze</option>
+        <option value="bingo">Bingo cards</option>
+        <option value="riddles">Riddles</option>
+        <option value="math">Math problems</option>
+        <option value="games">Game rules</option>
+      </select>
+      <div id="ztw"><label for="zt">Title (optional)</label><input id="zt" type="text" placeholder="Optional"></div>
+
+      <div data-z="words">
+        <label for="zw">Words to hide (commas or one per line)</label>
+        <textarea id="zw" rows="4">snow, sled, mitten, cocoa, star, gift, candle, cookie, reindeer, scarf, bell, winter</textarea>
+        <label for="zn">Grid size</label>
+        <select id="zn"><option value="9">Small</option><option value="12" selected>Medium</option><option value="15">Large</option></select>
+        <label class="check"><input id="zh" type="checkbox"> Harder: diagonals and backwards words</label>
+      </div>
+      <div data-z="maze" hidden>
+        <div class="two">
+          <div><label for="zm">Difficulty</label><select id="zm"><option value="8">Easy</option><option value="12" selected>Medium</option><option value="18">Hard</option><option value="26">Very hard</option></select></div>
+          <div><label for="zms">Style</label><select id="zms"><option value="branchy" selected>Branchy</option><option value="loops">With shortcuts</option><option value="winding">Winding</option></select></div>
+        </div>
+        <p class="note">Branchy has lots of forks. With shortcuts has more than one way through. Winding has long twisty corridors.</p>
+      </div>
+      <div data-z="bingo" hidden>
+        <label for="zb">Squares (one per line, at least 24)</label>
+        <textarea id="zb" rows="6">Red car
+Cow
+Horse
+Bridge
+Stop sign
+Water tower
+Motorcycle
+School bus
+Gas station
+Dog in a car
+Train
+Flag
+Airplane
+Bird on a wire
+Police car
+Tractor
+Red barn
+Far-away license plate
+Someone singing
+Ice cream sign
+Road work
+Windmill
+River
+Yellow car
+Funny billboard
+Truck with a trailer
+Cloud shaped like an animal
+Bicycle
+Deer
+Pickup truck</textarea>
+        <div class="two">
+          <div><label for="zk">How many cards</label><select id="zk"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+        </div>
+        <label class="check"><input id="zf" type="checkbox" checked> Free space in the middle</label>
+      </div>
+      <div data-z="riddles" hidden>
+        <label for="zrc">How many riddles</label>
+        <select id="zrc"><option>3</option><option>5</option><option>8</option></select>
+      </div>
+      <div data-z="math" hidden>
+        <label for="zop">Kind of problems</label>
+        <select id="zop"><option value="add">Addition</option><option value="sub">Subtraction</option><option value="mul">Multiplication</option><option value="div">Division</option><option value="mixed">Mixed (all four)</option><option value="word">Word problems</option></select>
+        <div class="two">
+          <div><label for="zl">Difficulty</label><select id="zl"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option><option value="3">Very hard</option></select></div>
+          <div><label for="zmc">How many</label><select id="zmc"><option>5</option><option>10</option></select></div>
+        </div>
+      </div>
+      <div data-z="games" hidden>
+        <label for="gq">Find a game</label>
+        <input id="gq" type="search" placeholder="tag, cards, quiet…" autocomplete="off">
+        <div id="gtags" class="chips"></div>
+        <div id="gres" class="results"></div>
+      </div>
+
+      <label class="check" id="zaw"><input id="za" type="checkbox"> Show answers (to print an answer key)</label>
+      <label class="check" id="zuw" hidden><input id="zu" type="checkbox" checked> Answers upside down at the bottom</label>
+      <div class="row"><button id="znew" class="go">New puzzle</button></div>
+      <p class="note" id="zmsg"></p>
+    </div>
+    <div class="pw"><div class="paper"><canvas id="zc"></canvas></div></div>
+  </section>
+</main>
+
+<div class="bar"><div class="wrap">
+  <button id="pr">Print</button>
+  <button id="sv">Save picture</button>
+  <progress id="pg" value="0" max="1" hidden></progress>
+  <details>
+    <summary>Printer settings</summary>
+    <div class="settings">
+      <div><label for="th">Look</label><select id="th"><option value="galaxy">Galaxy</option><option value="enchanted">Enchanted</option><option value="cereal">Cereal box</option></select></div>
+      <div><label for="sw">Paper width</label><select id="sw"><option value="384">58 mm (2 in)</option><option value="576">80 mm (3 in)</option></select></div>
+      <div><label for="sf">Blank space after</label><select id="sf"><option value="2">Short</option><option value="6" selected>Medium</option><option value="10">Long</option></select></div>
+      <div><label for="cu">Cut paper when done</label><select id="cu"><option value="full" selected>Yes, full cut</option><option value="partial">Yes, partial cut</option><option value="off">No</option></select></div>
+      <div><label for="conn">Connection</label><select id="conn"><option value="auto">Automatic</option><option value="bt">Bluetooth (this device)</option><option value="server">Home print server</option></select></div>
+      <div><label for="sc">Send speed</label><select id="sc"><option value="turbo">Turbo</option><option value="fast" selected>Fast</option><option value="normal">Normal</option><option value="safe">Slow, safest</option></select></div>
+      <label class="check wide"><input id="bf" type="checkbox" checked> Store pictures in the printer first, then print (smoother; turn off if prints come out blank)</label>
+      <button id="tp">Test print</button>
+    </div>
+    <p class="note">If prints come out garbled, have missing strips or stop partway, pick a slower send speed or the 58 mm width.</p>
+  </details>
+  <details>
+    <summary>Connection log</summary>
+    <pre id="log" aria-live="polite"></pre>
+    <button id="cp" class="small">Copy log</button>
+  </details>
+</div></div>
+
+<script src="data/songs.js"></script>
+<script src="data/games.js"></script>
+<script src="data/riddles.js"></script>
+<script src="js/core.js"></script>
+<script src="js/printer.js"></script>
+<script src="js/text.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/photo.js"></script>
+<script src="js/songs.js"></script>
+<script src="js/recipes.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
