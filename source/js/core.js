@@ -84,6 +84,38 @@ function resultButton(title,sub,fn){
 }
 function chip(label,fn){const b=document.createElement('button');b.type='button';b.className='small';b.textContent=label;b.addEventListener('click',()=>fn(b));return b}
 
+/* Black and white patterns, used by the pattern brushes and for figures' clothes: id, name, tile width, tile height, painter */
+const PATTERNS=[
+  ['ink','Ink',1,1,()=>{}],
+  ['shade','Gray shading',2,2,(x)=>{x.fillRect(0,0,1,1);x.fillRect(1,1,1,1)}],
+  ['light','Light shading',4,4,(x)=>{x.fillRect(0,0,1,1);x.fillRect(2,2,1,1)}],
+  ['stripes','Stripes',8,8,(x,s)=>x.fillRect(0,0,s,3)],
+  ['vstripes','Up-and-down stripes',8,8,(x,s)=>x.fillRect(0,0,3,s)],
+  ['diag','Diagonal lines',10,10,(x)=>{x.lineWidth=2.6;x.beginPath();x.moveTo(-2,12);x.lineTo(12,-2);x.moveTo(-2,2);x.lineTo(2,-2);x.moveTo(8,12);x.lineTo(12,8);x.stroke()}],
+  ['checkers','Checkers',16,16,(x)=>{x.fillRect(0,0,8,8);x.fillRect(8,8,8,8)}],
+  ['dots','Polka dots',12,12,(x)=>{x.beginPath();x.arc(3,3,2.4,0,7);x.arc(9,9,2.4,0,7);x.fill()}],
+  ['grid','Grid',12,12,(x)=>{x.fillRect(0,0,12,1.5);x.fillRect(0,0,1.5,12)}],
+  ['bricks','Bricks',16,10,(x)=>{x.fillRect(0,0,16,1.5);x.fillRect(0,5,16,1.5);x.fillRect(0,0,1.5,5);x.fillRect(8,5,1.5,5)}],
+  ['waves','Waves',16,8,(x)=>{x.lineWidth=1.8;x.beginPath();for(let i=0;i<=16;i++)x.lineTo(i,4+2.5*Math.sin(i/16*Math.PI*2));x.stroke()}],
+  ['hearts','Hearts',16,16,(x)=>{x.beginPath();x.moveTo(8,13);x.bezierCurveTo(1,8,2,2,8,5.5);x.bezierCurveTo(14,2,15,8,8,13);x.fill()}],
+  ['stars','Stars',16,16,(x)=>{x.beginPath();for(let i=0;i<10;i++){const r=i%2?2.6:6.2,a=-Math.PI/2+i*Math.PI/5;x.lineTo(8+r*Math.cos(a),8.5+r*Math.sin(a))}x.closePath();x.fill()}]
+];
+function patternTile(id,k){const B=PATTERNS.find(b=>b[0]===id),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(B[2]*k));c.height=Math.max(1,Math.round(B[3]*k));const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';x.strokeStyle='#000';x.scale(c.width/B[2],c.height/B[3]);B[4](x,B[2]);
+  /* keep tiles pure black and white so they print crisply */
+  const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){const v=d.data[i]<140?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c}
+
+/* "Are you sure?" window. Resolves to true only when the yes button is pressed; tapping outside, Escape and No all mean no. */
+function askSure(question,yes){
+  const d=$('ask');if(!d.showModal)return Promise.resolve(confirm(question)); /* very old browsers */
+  if(d.open)return Promise.resolve(false);
+  $('askq').textContent=question;$('askyes').textContent=yes;
+  return new Promise(done=>{let sure=false;
+    $('askyes').onclick=()=>{sure=true;d.close()};$('askno').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};
+    d.onclose=()=>done(sure);d.showModal()});
+}
+
 /* Fetch JSON, trying each base address in turn (for services with mirrors) */
 async function getJSON(path,bases=['']){
   let last;for(const b of bases){try{const r=await fetch(b+path);if(r.ok)return await r.json();last=new Error('HTTP '+r.status)}catch(e){last=e}}

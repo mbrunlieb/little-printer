@@ -1,6 +1,6 @@
 /* Start-up: tabs, saved settings, paper width, print and save buttons */
 fillFontMenus();
-persist(['dal','pen','bsz','conn','fst','fha','fou','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
+persist(['dal','pen','bsz','conn','fst','fha','fou','fpa','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
   'zy','zt','zw','zn','zh','zm','zms','zb','zk','zf','zrc','zop','zl','zmc','zu','sw','sc','sf','cu','bf']);
 W=+$('sw').value;
 $('th').value=document.documentElement.dataset.theme;
@@ -18,7 +18,7 @@ $('sw').addEventListener('change',()=>{const ow=W;W=+$('sw').value;
   for(const t of Object.values(TABS)){if(t.resize)t.resize(W,ow);else t.render()}});
 
 const current=()=>TABS[tab].canvas;
-$('pr').addEventListener('click',()=>Printer.printCanvas(current()));
+$('pr').addEventListener('click',()=>Printer.printCanvas(TABS[tab].printCanvas||current()));
 $('sv').addEventListener('click',()=>{const a=document.createElement('a');a.href=current().toDataURL('image/png');a.download=tab+'-print.png';document.body.appendChild(a);a.click();a.remove()});
 
 Draw.init();

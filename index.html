@@ -75,7 +75,7 @@ nav button[aria-selected=true]{background:var(--blue);color:#fff}
 @media(max-width:760px){.pane{grid-template-columns:minmax(0,1fr)}.pw{order:-1}}
 
 /* drawing */
-.cv{position:relative}
+.cvi{position:relative}
 #dc,#ov{touch-action:none;cursor:crosshair;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
 .swatches button{min-height:48px;padding:3px;border-radius:12px;box-shadow:2px 2px 0 var(--ink);overflow:hidden}
@@ -84,11 +84,42 @@ nav button[aria-selected=true]{background:var(--blue);color:#fff}
 #ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media(max-width:760px){#draw .paper{margin:0 40px}}
 .hint{margin:8px 0 0;font-size:13px;font-weight:600;color:var(--soft);text-align:center}
-.place{margin-bottom:14px;padding:4px 14px 14px;background:var(--panel);border:3px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink)}
+.place{padding:4px 14px 14px;background:var(--panel);border:3px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink)}
+.place .row{margin-top:8px}.place .row{flex-wrap:nowrap}.place .row button{flex:1 1 auto;padding:0 12px}.place .note{margin-top:8px}
+/* beside the paper on bigger screens: the Stamp it box sits under the tools, and floats up from the
+   bottom of the window whenever the tools are too tall to see it */
+@media(min-width:761px){
+  .side .place{position:sticky;bottom:12px;z-index:3;margin-top:16px}
+  #draw .pw{position:sticky;top:var(--stick,12px)}
+}
+/* phones: paper first, with the Stamp it box right above it */
+@media(max-width:760px){.side{display:contents}.side .place{order:-2}#place .row button{padding:0 4px;font-size:12px}}
+/* sideways paper: a long strip across the top that scrolls left and right, tools underneath */
+#draw.wide{grid-template-columns:minmax(0,1fr)}
+#draw.wide .pw{order:-1;justify-self:stretch;width:auto;padding-bottom:8px;z-index:4;background:var(--bg);border-radius:14px}
+#draw.wide .paper{width:fit-content;max-width:100%}
+#draw.wide .paper{margin:0 auto;padding:0 14px}
+#draw.wide .cv{overflow-x:auto}
+#draw.wide .cvi{width:max-content}
+#draw.wide #dc{width:auto;height:clamp(200px,42vh,320px)}
+@media(min-width:761px){
+  #draw.wide.placing{grid-template-columns:minmax(0,1fr) minmax(0,340px)}
+  #draw.wide .pw{grid-column:1/-1;top:8px}
+  #draw.wide .side{display:contents}
+  #draw.wide .place .row button{padding:0 4px;font-size:12px}
+  #draw.wide .place{bottom:auto;top:calc(clamp(200px,42vh,320px) + 60px);margin-top:0}
+}
 .stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;max-height:300px;overflow-y:auto;margin-top:12px;padding:4px}
 .stickers:empty{display:none}
 .stickers button{display:grid;place-items:center;min-height:56px;padding:6px;border-radius:14px;box-shadow:2px 2px 0 var(--ink)}
 .stickers img{width:36px;height:36px}
+
+/* "Are you sure?" window */
+#ask{width:min(380px,calc(100vw - 32px));padding:22px;color:var(--ink);background:var(--panel);border:3px solid var(--ink);border-radius:20px;text-align:center}
+#ask::backdrop{background:rgba(0,0,0,.6)}
+#ask p{margin:0;font-size:20px;font-weight:600}
+#ask .row{justify-content:center}
+#ask #askyes{color:#fff;background:#b3261e;border-color:#b3261e}
 
 /* bottom bar */
 .bar{margin-top:32px;padding:16px 0 28px;background:var(--red) radial-gradient(rgba(255,255,255,.14) 2.2px,transparent 2.8px);background-size:18px 18px;border-top:4px solid var(--ink)}
@@ -233,11 +264,15 @@ pre{max-height:160px;margin:6px 0;padding:8px;overflow:auto;font-size:13px;white
 
   <!-- DRAW -->
   <section id="draw" class="pane">
+    <div class="side">
     <div class="tools">
       <div class="seg">
         <button id="un">Undo</button>
         <button id="cl">Clear</button>
+        <button id="rs">Start over</button>
         <button id="lg">Longer</button>
+        <button id="sh">Shorter</button>
+        <button id="ori" aria-pressed="false">Sideways</button>
       </div>
       <div class="seg" id="modes">
         <button data-m="pen" aria-pressed="true">Pen</button>
@@ -277,26 +312,37 @@ pre{max-height:160px;margin:6px 0;padding:8px;overflow:auto;font-size:13px;white
       </div>
       <div data-mode="figures" hidden>
         <div class="two">
-          <div><label for="fst">Style</label><select id="fst"><option value="kid">Kid</option><option value="doll">Mannequin</option></select></div>
+          <div><label for="fst">Character</label><select id="fst">
+            <optgroup label="People"><option value="kid">Kid</option><option value="doll">Mannequin</option></optgroup>
+            <optgroup label="Space heroes"><option value="hero">Desert hero</option><option value="lord">Dark space lord</option><option value="furry">Big furry pal</option></optgroup>
+            <optgroup label="Castle"><option value="king">King</option><option value="queen">Queen</option><option value="prince">Prince</option><option value="princess">Princess</option><option value="knight">Knight</option></optgroup>
+            <optgroup label="Creatures"><option value="wolf">Wolf</option><option value="dragon">Dragon</option></optgroup>
+          </select></div>
           <div class="kidonly"><label for="fha">Hair</label><select id="fha"><option value="short">Short</option><option value="long">Long</option><option value="ponytail">Ponytail</option><option value="pigtails">Pigtails</option><option value="bun">Bun</option><option value="none">None</option></select></div>
         </div>
-        <div class="kidonly"><label for="fou">Outfit</label><select id="fou"><option value="dress">Dress</option><option value="shirt">Striped shirt &amp; pants</option><option value="cape">Hero cape</option></select></div>
+        <div class="two">
+          <div class="kidonly"><label for="fou">Outfit</label><select id="fou"><option value="dress">Dress</option><option value="gown">Fancy ball gown</option><option value="tutu">Ballet tutu</option><option value="shirt">Shirt &amp; pants</option><option value="shorts">T-shirt &amp; shorts</option><option value="overalls">Overalls</option><option value="cape">Hero cape</option><option value="wizard">Wizard robe &amp; hat</option><option value="astro">Astronaut suit</option></select></div>
+          <div id="fpaw"><label for="fpa" id="fpal">Outfit pattern</label><select id="fpa"></select></div>
+        </div>
         <label>Pose</label>
         <div id="fposes" class="chips" style="margin-top:4px"></div>
         <div class="row"><button id="fadd" class="go">Add figure</button></div>
-        <p class="note">Drag the red dots to pose. Elbows and knees bend; hands and feet pull the whole arm or leg; the blue hip dot (or the body) moves the figure. Then tap Stamp it, and add another figure to build a scene.</p>
+        <p class="note">Drag the red dots to pose. Elbows and knees bend; hands, feet and paws pull the whole arm or leg; the blue dot (or the body) moves the figure. Flip makes it face the other way. Then tap Stamp it, and add another figure to build a scene.</p>
       </div>
       <p class="note">Print and save are at the bottom of the page.</p>
     </div>
-    <div class="pw">
-      <div class="place" id="place" hidden>
-        <label for="ssz">Size</label><input id="ssz" type="range" min="8" max="100" value="45">
-        <label for="srt">Turn</label><input id="srt" type="range" min="-180" max="180" value="0">
-        <div class="row"><button id="sok" class="go">Stamp it</button><button id="sfl">Flip</button><button id="sno">Cancel</button></div>
-        <p class="note">Drag it on the paper to move it.</p>
+    <div class="place" id="place" hidden>
+      <div class="two">
+        <div><label for="ssz">Size</label><input id="ssz" type="range" min="8" max="100" value="45"></div>
+        <div><label for="srt">Turn</label><input id="srt" type="range" min="-180" max="180" value="0"></div>
       </div>
-      <div class="paper"><div class="cv"><canvas id="dc"></canvas><canvas id="ov"></canvas></div></div>
-      <p class="hint">To scroll, swipe beside the paper or use two fingers on it.</p>
+      <div class="row"><button id="sok" class="go">Stamp it</button><button id="sbk" aria-pressed="false">Behind</button><button id="sfl">Flip</button><button id="sno">Cancel</button></div>
+      <p class="note">Drag it on the paper to move it. Behind tucks it in back of what’s already there.</p>
+    </div>
+    </div>
+    <div class="pw">
+      <div class="paper"><div class="cv" id="cvs"><div class="cvi"><canvas id="dc"></canvas><canvas id="ov"></canvas></div></div></div>
+      <p class="hint" id="phint" role="status">To scroll, swipe beside the paper or use two fingers on it.</p>
     </div>
   </section>
 
@@ -465,6 +511,11 @@ Pickup truck</textarea>
     <div class="pw"><div class="paper"><canvas id="zc"></canvas></div></div>
   </section>
 </main>
+
+<dialog id="ask" aria-labelledby="askq">
+  <p id="askq"></p>
+  <div class="row"><button id="askno" autofocus>No, keep it</button><button id="askyes" class="danger"></button></div>
+</dialog>
 
 <div class="bar"><div class="wrap">
   <button id="pr">Print</button>
@@ -1400,6 +1451,38 @@ function resultButton(title,sub,fn){
 }
 function chip(label,fn){const b=document.createElement('button');b.type='button';b.className='small';b.textContent=label;b.addEventListener('click',()=>fn(b));return b}
 
+/* Black and white patterns, used by the pattern brushes and for figures' clothes: id, name, tile width, tile height, painter */
+const PATTERNS=[
+  ['ink','Ink',1,1,()=>{}],
+  ['shade','Gray shading',2,2,(x)=>{x.fillRect(0,0,1,1);x.fillRect(1,1,1,1)}],
+  ['light','Light shading',4,4,(x)=>{x.fillRect(0,0,1,1);x.fillRect(2,2,1,1)}],
+  ['stripes','Stripes',8,8,(x,s)=>x.fillRect(0,0,s,3)],
+  ['vstripes','Up-and-down stripes',8,8,(x,s)=>x.fillRect(0,0,3,s)],
+  ['diag','Diagonal lines',10,10,(x)=>{x.lineWidth=2.6;x.beginPath();x.moveTo(-2,12);x.lineTo(12,-2);x.moveTo(-2,2);x.lineTo(2,-2);x.moveTo(8,12);x.lineTo(12,8);x.stroke()}],
+  ['checkers','Checkers',16,16,(x)=>{x.fillRect(0,0,8,8);x.fillRect(8,8,8,8)}],
+  ['dots','Polka dots',12,12,(x)=>{x.beginPath();x.arc(3,3,2.4,0,7);x.arc(9,9,2.4,0,7);x.fill()}],
+  ['grid','Grid',12,12,(x)=>{x.fillRect(0,0,12,1.5);x.fillRect(0,0,1.5,12)}],
+  ['bricks','Bricks',16,10,(x)=>{x.fillRect(0,0,16,1.5);x.fillRect(0,5,16,1.5);x.fillRect(0,0,1.5,5);x.fillRect(8,5,1.5,5)}],
+  ['waves','Waves',16,8,(x)=>{x.lineWidth=1.8;x.beginPath();for(let i=0;i<=16;i++)x.lineTo(i,4+2.5*Math.sin(i/16*Math.PI*2));x.stroke()}],
+  ['hearts','Hearts',16,16,(x)=>{x.beginPath();x.moveTo(8,13);x.bezierCurveTo(1,8,2,2,8,5.5);x.bezierCurveTo(14,2,15,8,8,13);x.fill()}],
+  ['stars','Stars',16,16,(x)=>{x.beginPath();for(let i=0;i<10;i++){const r=i%2?2.6:6.2,a=-Math.PI/2+i*Math.PI/5;x.lineTo(8+r*Math.cos(a),8.5+r*Math.sin(a))}x.closePath();x.fill()}]
+];
+function patternTile(id,k){const B=PATTERNS.find(b=>b[0]===id),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(B[2]*k));c.height=Math.max(1,Math.round(B[3]*k));const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';x.strokeStyle='#000';x.scale(c.width/B[2],c.height/B[3]);B[4](x,B[2]);
+  /* keep tiles pure black and white so they print crisply */
+  const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){const v=d.data[i]<140?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c}
+
+/* "Are you sure?" window. Resolves to true only when the yes button is pressed; tapping outside, Escape and No all mean no. */
+function askSure(question,yes){
+  const d=$('ask');if(!d.showModal)return Promise.resolve(confirm(question)); /* very old browsers */
+  if(d.open)return Promise.resolve(false);
+  $('askq').textContent=question;$('askyes').textContent=yes;
+  return new Promise(done=>{let sure=false;
+    $('askyes').onclick=()=>{sure=true;d.close()};$('askno').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};
+    d.onclose=()=>done(sure);d.showModal()});
+}
+
 /* Fetch JSON, trying each base address in turn (for services with mirrors) */
 async function getJSON(path,bases=['']){
   let last;for(const b of bases){try{const r=await fetch(b+path);if(r.ok)return await r.json();last=new Error('HTTP '+r.status)}catch(e){last=e}}
@@ -1479,12 +1562,18 @@ const Printer=(()=>{
       for(let k=0;k<8;k++){const x=bx*8+k;if(x<w){const i=(y*w+x)*4;if(.299*d[i]+.587*d[i+1]+.114*d[i+2]<128)b|=0x80>>k}}
       out.push(b)}
   }
+  /* where to end a piece: at a blank row if there is one nearby, so a join never runs through a picture */
+  function pieceEnd(d,w,y0,h,max){
+    if(h-y0<=max)return h;
+    for(let y=y0+max;y>y0+max*.6;y--){let i=(y-1)*w*4,e=i+w*4;while(i<e&&d[i]>127)i+=4;if(i>=e)return y}
+    return y0+max;
+  }
   function rasterize(c){
     const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,bw=Math.ceil(w/8),out=[0x1b,0x40];
     if($('bf').checked){
       /* GS 8 L loads the picture into printer memory, GS ( L prints it in one smooth run */
       const PIECE=1000;
-      for(let y0=0;y0<h;y0+=PIECE){const bh=Math.min(PIECE,h-y0),p=10+bw*bh;
+      for(let y0=0,y1;y0<h;y0=y1){y1=pieceEnd(d,w,y0,h,PIECE);const bh=y1-y0,p=10+bw*bh;
         out.push(0x1d,0x38,0x4c,p&255,(p>>8)&255,(p>>16)&255,(p>>24)&255,48,112,48,1,1,49,w&255,w>>8,bh&255,bh>>8);
         packRows(d,w,y0,bh,out);out.push(0x1d,0x28,0x4c,2,0,48,50)}
     }else{out.push(0x1d,0x76,0x30,0,bw&255,bw>>8,h&255,h>>8);packRows(d,w,0,h,out)}
@@ -1557,14 +1646,36 @@ const TextTab=(()=>{
 })();
 </script>
 <script>/* js/figures.js */
-/* Posable doll figures for the Draw tab.
+/* Posable figures for the Draw tab: people (kids, castle folk, space heroes) and creatures (wolf, dragon).
    A figure is a skeleton of bones with fixed lengths. Each bone stores its absolute angle
    (degrees, 0 = right, 90 = down). Positions are worked out from the hip outward. */
 const Figures=(()=>{
   const L={torso:62,head:22,upper:32,fore:30,thigh:44,shin:42},SH=.86,SW=13,HW=6,HR=18,OL=2.4,TALL=192;
-  /* turning a bone also turns everything attached below it */
-  const DESC={neck:['head','rElbow','rHand','lElbow','lHand'],rElbow:['rHand'],lElbow:['lHand'],rKnee:['rFoot'],lKnee:['lFoot']};
-  const HANDLES=['pelvis','neck','head','rElbow','rHand','lElbow','lHand','rKnee','rFoot','lKnee','lFoot'];
+  /* ----- rigs -----
+     TURN: joints that swing around a parent (everything listed under `down` swings along).
+     LIMBS: two-bone arms and legs: [root point, elbow/knee, hand/foot, upper length, lower length]. */
+  const HUMAN={
+    turn:{neck:{from:'pelvis',down:['head','rElbow','rHand','lElbow','lHand']},head:{from:'neck',down:[]}},
+    limbs:[['rSh','rElbow','rHand',L.upper,L.fore],['lSh','lElbow','lHand',L.upper,L.fore],['rHip','rKnee','rFoot',L.thigh,L.shin],['lHip','lKnee','lFoot',L.thigh,L.shin]],
+    dots:['pelvis','neck','head','rElbow','rHand','lElbow','lHand','rKnee','rFoot','lKnee','lFoot'],
+    body:[['pelvis','neck',14],['neck','head',20]],tall:TALL
+  };
+  /* Creatures are seen from the side, facing right. The pelvis is the middle of the hips.
+     n = near legs, f = far legs; F = front, H = hind. */
+  function beast(o){
+    const legs=['nF','fF','nH','fH'].flatMap(k=>[k+'Knee',k+'Foot']),front=legs.slice(0,4),neck=o.neck.map((_,i)=>'neck'+(i||'')),tail=o.tail.map((_,i)=>'tail'+i),wing=o.wing?['wing0','wing1']:[];
+    const turn={chest:{from:'pelvis',len:o.back,down:[...neck,'head',...front,...wing]}};
+    neck.forEach((n,i)=>turn[n]={from:i?neck[i-1]:'chest',len:o.neck[i],down:[...neck.slice(i+1),'head']});
+    turn.head={from:neck[neck.length-1],len:o.head,down:[]};
+    tail.forEach((n,i)=>turn[n]={from:i?tail[i-1]:'pelvis',len:o.tail[i],down:tail.slice(i+1)});
+    const limbs=['nF','fF','nH','fH'].map(k=>[k,k+'Knee',k+'Foot',o.leg[0],o.leg[1]]);
+    if(o.wing)limbs.push(['wing','wing0','wing1',o.wing[0],o.wing[1]]);
+    return{creature:true,turn,limbs,neck,tail,dots:['pelvis',...Object.keys(turn),...legs,...wing],
+      body:[['pelvis','chest',18],...neck.map((n,i)=>[turn[n].from,n,12]),[neck[neck.length-1],'head',12],...tail.map(n=>[turn[n].from,n,8])],tall:o.tall};
+  }
+  const RIGS={wolf:beast({back:62,neck:[27],head:27,tail:[26,26],leg:[27,28],tall:176}),
+    dragon:beast({back:58,neck:[30,28],head:28,tail:[36,34,32],leg:[24,24],wing:[48,56],tall:205})};
+  const rigOf=st=>RIGS[st]||HUMAN,isCreature=st=>!!RIGS[st];
   const stand={rKnee:97,rFoot:92,lKnee:83,lFoot:88};
   const POSES={
     'Standing':{neck:-90,head:-90,rElbow:105,rHand:95,lElbow:75,lHand:85,...stand},
@@ -1577,13 +1688,43 @@ const Figures=(()=>{
     'Dancing':{neck:-95,head:-100,rElbow:-150,rHand:-50,lElbow:30,lHand:-25,rKnee:100,rFoot:95,lKnee:40,lFoot:125},
     'Thinking':{neck:-90,head:-82,rElbow:110,rHand:10,lElbow:120,lHand:-75,...stand}
   };
+  const legs=(a,b,c,d,e,f,g,h)=>({nFKnee:a,nFFoot:b,fFKnee:c,fFFoot:d,nHKnee:e,nHFoot:f,fHKnee:g,fHFoot:h});
+  const allFours=legs(96,90,78,84,62,112,84,120);
+  const BEASTPOSES={
+    wolf:{
+      'Standing':{chest:-3,neck:-48,head:14,tail0:150,tail1:118,...allFours},
+      'Howling':{chest:-8,neck:-68,head:-62,tail0:140,tail1:112,...allFours},
+      'Running':{chest:-4,neck:-28,head:8,tail0:186,tail1:172,...legs(25,40,50,62,125,160,105,150)},
+      'Sitting':{chest:-52,neck:-62,head:8,tail0:172,tail1:190,...legs(84,88,72,84,8,150,20,150)},
+      'Pouncing':{chest:-28,neck:-32,head:12,tail0:160,tail1:140,...legs(-12,20,8,38,112,140,95,132)},
+      'Sniffing':{chest:6,neck:22,head:42,tail0:165,tail1:140,...legs(112,74,92,70,62,112,84,120)}
+    },
+    dragon:{
+      'Standing':{chest:-6,neck:-62,neck1:-52,head:12,tail0:158,tail1:172,tail2:205,wing0:-112,wing1:-142,...allFours},
+      'Flying':{chest:-8,neck:-28,neck1:-20,head:12,tail0:172,tail1:190,tail2:172,wing0:-82,wing1:-128,...legs(70,150,58,140,118,168,104,158)},
+      'Roaring':{chest:-30,neck:-62,neck1:-22,head:-16,tail0:150,tail1:178,tail2:205,wing0:-104,wing1:-128,...legs(20,70,-4,46,62,112,84,120)},
+      'Walking':{chest:-4,neck:-52,neck1:-40,head:14,tail0:164,tail1:186,tail2:168,wing0:-138,wing1:-166,...legs(66,84,108,112,82,128,52,92)},
+      'Sitting':{chest:-58,neck:-72,neck1:-40,head:12,tail0:170,tail1:184,tail2:215,wing0:-150,wing1:-170,...legs(84,88,70,84,8,150,20,150)}
+    }
+  };
+  const posesOf=st=>BEASTPOSES[st]||POSES;
   const rad=a=>a*Math.PI/180,deg=r=>r*180/Math.PI;
   const dir=a=>[Math.cos(rad(a)),Math.sin(rad(a))];
   const add=(p,a,l)=>{const d=dir(a);return[p[0]+d[0]*l,p[1]+d[1]*l]};
   const ang=(p,q)=>deg(Math.atan2(q[1]-p[1],q[0]-p[0]));
   const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
 
+  function beastJoints(f){
+    const a=f.a,R=RIGS[f.style],P={pelvis:[0,0]};
+    for(const [id,b] of Object.entries(R.turn))P[id]=add(P[b.from],a[id],b.len);
+    const d=dir(a.chest),dn=[-d[1],d[0]];P.d=d;P.dn=dn; /* along the back, and toward the belly */
+    const at=(p,x,y)=>[p[0]+d[0]*x+dn[0]*y,p[1]+d[1]*x+dn[1]*y];
+    P.nF=at(P.chest,-3,6);P.fF=at(P.chest,5,5);P.nH=at(P.pelvis,-2,4);P.fH=at(P.pelvis,6,4);P.wing=at(P.chest,-12,-10);
+    for(const [r,m,e,A,B] of R.limbs){P[m]=add(P[r],a[m],A);P[e]=add(P[m],a[e],B)}
+    return P;
+  }
   function joints(f){
+    if(isCreature(f.style))return beastJoints(f);
     const a=f.a,d=dir(a.neck),pp=[-d[1],d[0]],P={pelvis:[0,0]};
     P.neck=add(P.pelvis,a.neck,L.torso);P.head=add(P.neck,a.head,L.head);
     const sh=[d[0]*L.torso*SH,d[1]*L.torso*SH];P.sh=sh;
@@ -1614,41 +1755,128 @@ const Figures=(()=>{
   function drag(s,j,c){
     if(j==='pelvis'){s.x=c[0]-s.grab[0];s.y=c[1]-s.grab[1];return}
     const f=s.fig,a=f.a,P=joints(f),t=toLocal(s,c);
-    const turn=(id,n)=>{const dl=n-a[id];a[id]=n;for(const k of DESC[id]||[])a[k]+=dl};
-    if(j==='neck')turn('neck',ang(P.pelvis,t));
-    else if(j==='head')a.head=ang(P.neck,t);
-    else if(/Elbow$/.test(j))bend(a,P,j[0]+'Sh',j,j[0]+'Hand',L.upper,t);
-    else if(/Knee$/.test(j))bend(a,P,j[0]+'Hip',j,j[0]+'Foot',L.thigh,t);
-    else if(/Hand$/.test(j))reach(f,P,j[0]+'Sh',j[0]+'Elbow',j,L.upper,L.fore,t);
-    else if(/Foot$/.test(j))reach(f,P,j[0]+'Hip',j[0]+'Knee',j,L.thigh,L.shin,t);
+    const R=rigOf(f.style),T=R.turn[j];
+    if(T){const n=ang(P[T.from],t),dl=n-a[j];a[j]=n;for(const k of T.down)a[k]+=dl;return}
+    for(const [r,m,e,A,B] of R.limbs){if(j===m)bend(a,P,r,m,e,A,t);else if(j===e)reach(f,P,r,m,e,A,B,t)}
   }
   /* which dot (or the body) is under a finger at canvas point c; r is the touch radius in canvas pixels */
   function hit(s,c,r){
-    const P=joints(s.fig);let best=null,bd=r;
-    for(const j of HANDLES){const q=toCanvas(s,P[j]),dd=Math.hypot(q[0]-c[0],q[1]-c[1]);if(dd<bd){bd=dd;best=j}}
+    const P=joints(s.fig),R=rigOf(s.fig.style);let best=null,bd=r;
+    for(const j of R.dots){const q=toCanvas(s,P[j]),dd=Math.hypot(q[0]-c[0],q[1]-c[1]);if(dd<bd){bd=dd;best=j}}
     if(best){if(best==='pelvis')s.grab=[c[0]-s.x,c[1]-s.y];return best}
-    const t=toLocal(s,c),segs=[[P.pelvis,P.neck],[P.neck,P.head],[P.rSh,P.rElbow],[P.rElbow,P.rHand],[P.lSh,P.lElbow],[P.lElbow,P.lHand],[P.rHip,P.rKnee],[P.rKnee,P.rFoot],[P.lHip,P.lKnee],[P.lKnee,P.lFoot]];
+    const t=toLocal(s,c),segs=[...R.body.map(([p,q,w])=>[P[p],P[q],w]),...R.limbs.flatMap(([r,m,e])=>[[P[r],P[m],10],[P[m],P[e],10]])];
     const near=([p,q])=>{const vx=q[0]-p[0],vy=q[1]-p[1],w=Math.max(0,Math.min(1,((t[0]-p[0])*vx+(t[1]-p[1])*vy)/(vx*vx+vy*vy)));return Math.hypot(p[0]+vx*w-t[0],p[1]+vy*w-t[1])};
-    if(segs.some(sg=>near(sg)<18)||Math.hypot(t[0]-P.head[0],t[1]-P.head[1])<HR+4){s.grab=[c[0]-s.x,c[1]-s.y];return'pelvis'}
+    if(segs.some(sg=>near(sg)<sg[2]+6)){s.grab=[c[0]-s.x,c[1]-s.y];return'pelvis'}
     return null;
   }
 
-  /* ---------- drawing ---------- */
-  function pattern(c,kind){
-    const p=document.createElement('canvas'),x=p.getContext('2d');p.width=p.height=8;x.fillStyle='#fff';x.fillRect(0,0,8,8);x.fillStyle='#000';
-    if(kind==='stripes')x.fillRect(0,0,8,3);
-    else if(kind==='dots'){x.beginPath();x.arc(2,2,1.4,0,7);x.arc(6,6,1.4,0,7);x.fill()}
-    else if(kind==='hatch'){x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.moveTo(-2,10);x.lineTo(10,-2);x.moveTo(-2,2);x.lineTo(2,-2);x.moveTo(6,10);x.lineTo(10,6);x.stroke()}
-    return c.createPattern(p,'repeat');
+  /* ---------- drawing tools ---------- */
+  /* Clothes patterns are lined up with the paper's own dots, never scaled or tilted with the figure,
+     so they print as crisply as the pattern brushes do. */
+  const tiles={};
+  function fillFor(c,s,id){
+    if(id==='plain')return'#fff';if(id==='ink')return'#000';
+    const k=Math.max(1,Math.round(s.k*.75)),key=id+k,p=c.createPattern(tiles[key]||(tiles[key]=patternTile(id,k)),'repeat');
+    try{const m=c.getTransform();p.setTransform(m.inverse().multiply(new DOMMatrix([1,0,0,1,Math.round(m.e),Math.round(m.f)])))}catch(e){}
+    return p;
   }
   function path(c,pts){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))c.lineTo(p[0],p[1])}
-  function limb(c,pts,w,fill){c.lineCap='round';c.lineJoin='round';path(c,pts);c.strokeStyle='#000';c.lineWidth=w+OL*2;c.stroke();path(c,pts);c.strokeStyle=fill;c.lineWidth=w;c.stroke()}
-  function blob(c,p,r,fill,outline=true){c.beginPath();c.arc(p[0],p[1],r,0,Math.PI*2);c.fillStyle=fill;c.fill();if(outline){c.lineWidth=OL;c.strokeStyle='#000';c.stroke()}}
-  function poly(c,pts,fill){path(c,pts);c.closePath();c.fillStyle=fill;c.fill();c.lineWidth=OL;c.strokeStyle='#000';c.lineJoin='round';c.stroke()}
+  function limb(c,pts,w,fill,edge='#000'){c.lineCap='round';c.lineJoin='round';path(c,pts);c.strokeStyle=edge;c.lineWidth=w+OL*2;c.stroke();path(c,pts);c.strokeStyle=fill;c.lineWidth=w;c.stroke()}
+  function blob(c,p,r,fill,outline=true,edge='#000'){c.beginPath();c.arc(p[0],p[1],r,0,Math.PI*2);c.fillStyle=fill;c.fill();if(outline){c.lineWidth=OL;c.strokeStyle=edge;c.stroke()}}
+  function ink(c,fill,edge='#000'){c.fillStyle=fill;c.fill();c.lineWidth=OL;c.strokeStyle=edge;c.lineJoin='round';c.stroke()}
+  function poly(c,pts,fill,edge){path(c,pts);c.closePath();ink(c,fill,edge)}
+  function line(c,pts,w=OL,col='#000'){path(c,pts);c.lineWidth=w;c.strokeStyle=col;c.lineCap='round';c.lineJoin='round';c.stroke()}
   const off=(p,d,a,pp,b)=>[p[0]+d[0]*a+pp[0]*b,p[1]+d[1]*a+pp[1]*b];
 
-  function drawHead(c,P,f,kid){
-    const h=f.a.head,u=dir(h),rv=[-u[1],u[0]],C=P.head,hair=kid?f.hair:'none',at=(a,b)=>[C[0]+u[0]*a+rv[0]*b,C[1]+u[1]*a+rv[1]*b];
+  /* Shapes that melt into one: every part is drawn fat in black, then again in the fill color on top.
+     A part is a function that adds its shape, grown by g. */
+  function union(c,parts,fill){for(const g of[OL,0]){c.fillStyle=c.strokeStyle=g?'#000':fill;c.lineJoin='round';for(const p of parts)p(c,g)}}
+  const round=(p,r)=>(c,g)=>{c.beginPath();c.arc(p[0],p[1],r+g,0,Math.PI*2);c.fill()};
+  const shape=pts=>(c,g)=>{path(c,pts);c.closePath();c.fill();if(g){c.lineWidth=g*2;c.stroke()}};
+  const taper=(p,q,r1,r2)=>(c,g)=>{const a=Math.atan2(q[1]-p[1],q[0]-p[0]);c.beginPath();c.arc(p[0],p[1],r1+g,a+Math.PI/2,a+Math.PI*1.5);c.arc(q[0],q[1],r2+g,a-Math.PI/2,a+Math.PI/2);c.closePath();c.fill()};
+  /* a smooth curve through the points: [x, y, radius, direction x, direction y] at each step */
+  function curve(pts,radii,n=7){
+    const out=[],g=i=>pts[Math.max(0,Math.min(pts.length-1,i))];
+    for(let i=0;i<pts.length-1;i++)for(let k=0;k<=n;k++){if(k===n&&i<pts.length-2)break;
+      const t=k/n,[a,b,c,d]=[g(i-1),g(i),g(i+1),g(i+2)],f=m=>.5*(2*b[m]+(c[m]-a[m])*t+(2*a[m]-5*b[m]+4*c[m]-d[m])*t*t+(3*b[m]-a[m]-3*c[m]+d[m])*t*t*t);
+      out.push([f(0),f(1),radii[i]+(radii[i+1]-radii[i])*t])}
+    out.forEach((p,i)=>{const a=out[Math.max(0,i-1)],b=out[Math.min(out.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;p[3]=(b[0]-a[0])/l;p[4]=(b[1]-a[1])/l});
+    return out;
+  }
+  const tube=cv=>cv.slice(1).map((p,i)=>taper(cv[i],p,cv[i][2],p[2]));
+  /* pointed tufts along the sides of a curve; side 1, -1 or 0 for both */
+  function tufts(cv,len,side=0,step=2){
+    const out=[];cv.forEach((p,i)=>{if(i%step)return;for(const s of side?[side]:[1,-1]){const nx=-p[4]*s,ny=p[3]*s,r=p[2],b=r-3;
+      out.push(shape([[p[0]+nx*b-p[3]*5,p[1]+ny*b-p[4]*5],[p[0]+nx*(r+len)+p[3]*len*1.3,p[1]+ny*(r+len)+p[4]*len*1.3],[p[0]+nx*b+p[3]*5,p[1]+ny*b+p[4]*5]]))}});return out;
+  }
+  /* short hair strokes scattered inside a curve (always in the same places, so they don't flicker) */
+  function hairs(c,cv){cv.forEach((p,i)=>{if(i%2===0)return;for(const o of[-.55,.05,.6]){const w=o+((i*7)%5-2)*.07,x=p[0]-p[4]*p[2]*w,y=p[1]+p[3]*p[2]*w;line(c,[[x,y],[x+p[3]*5-p[4]*w*2,y+p[4]*5+p[3]*w*2]],1.4)}})}
+
+  /* ---------- people ---------- */
+  /* What each character wears. main = the piece the pattern menu changes, and its usual pattern. */
+  const OUTFITS={
+    dress:{main:'dots',torso:'main',skirt:'short',sleeve:'puff'},
+    gown:{main:'hearts',torso:'ink',skirt:'ball',sleeve:'puff',trim:true},
+    tutu:{main:'ink',torso:'main',skirt:'tutu'},
+    shirt:{main:'stripes',torso:'main',sleeve:'short',legs:'diag'},
+    shorts:{main:'waves',torso:'main',sleeve:'short',shorts:'ink'},
+    overalls:{main:'light',torso:'plain',sleeve:'short',sleeveFill:'plain',legs:'main',bib:true},
+    cape:{main:'ink',cape:'main',belt:true},
+    wizard:{main:'stars',torso:'main',skirt:'robe',sleeve:'wide',belt:true,hat:'wizard'},
+    astro:{main:'plain',torso:'main',legs:'main',sleeve:'suit',boots:'plain',suit:true,hat:'bubble'}
+  };
+  const LOOKS={
+    hero:{main:'plain',torso:'main',skirt:'tunic',sleeve:'wide',boots:'light',wrap:true,belt:true,hair:'shaggy'},
+    lord:{main:'ink',torso:'ink',legs:'ink',sleeve:'full',sleeveFill:'ink',cape:'main',skirt:'tunic',skirtFill:'ink',belt:true,panel:true,gloves:true,edge:'#fff',hat:'dark'},
+    king:{main:'diag',torso:'main',skirt:'robe',sleeve:'wide',cape:'ink',fur:true,belt:true,hat:'crown',hair:'none',beard:true},
+    queen:{main:'dots',torso:'main',skirt:'ball',sleeve:'wide',cape:'ink',fur:true,trim:true,hat:'crown',hair:'bun'},
+    prince:{main:'checkers',torso:'main',skirt:'tunic',sleeve:'puff',legs:'light',cape:'ink',boots:'ink',belt:true,hat:'circlet',hair:'short'},
+    princess:{main:'stars',torso:'plain',skirt:'ball',sleeve:'wide',sleeveFill:'plain',sash:true,trim:true,hat:'cone',hair:'long'},
+    knight:{main:'vstripes',torso:'main',skirt:'tunic',armor:true,belt:true,hat:'helm'}
+  };
+
+  /* the way a long skirt or cape hangs: down from the hips, swinging toward the feet */
+  function hang(P){
+    const m=mix(P.rFoot,P.lFoot,.5),x=m[0]*.8-P.d[0]*22,y=m[1]*.8-P.d[1]*22,l=Math.hypot(x,y)||1,u=[x/l,y/l],v=[u[1],-u[0]];
+    return{u,v,len:Math.max(46,Math.min(86,Math.hypot(...m))),spread:Math.abs((P.lFoot[0]-P.rFoot[0])*v[0]+(P.lFoot[1]-P.rFoot[1])*v[1])/2};
+  }
+  function skirt(c,P,kind,fill,o,edge){
+    const {d,pp}=P,h=hang(P),up=[0,0];
+    if(kind==='short'){poly(c,[off(up,d,22,pp,-12),off(up,d,22,pp,12),off(up,d,-28,pp,31),off(up,d,-28,pp,-31)],fill);return}
+    if(kind==='tunic'){poly(c,[off(up,d,14,pp,-14),off(up,d,14,pp,14),off(up,d,-24,pp,20),off(up,d,-24,pp,-20)],fill,edge);return}
+    if(kind==='tutu'){ /* three stiff ruffles */
+      for(const [y,w] of[[-13,40],[-6,37],[1,32]]){const n=8;c.beginPath();c.moveTo(...off(up,d,12,pp,-10));c.lineTo(...off(up,d,y,pp,-w));
+        for(let i=0;i<n;i++){const a=-w+2*w*(i+.5)/n,b=-w+2*w*(i+1)/n;c.quadraticCurveTo(...off(up,d,y-9,pp,a),...off(up,d,y,pp,b))}
+        c.lineTo(...off(up,d,12,pp,10));c.closePath();ink(c,'#fff')}
+      return}
+    const ball=kind==='ball',len=h.len+(ball?4:0),w=Math.max(ball?46:27,h.spread+(ball?12:9)),A=off(up,d,20,pp,-12),B=off(up,d,20,pp,12),at=(a,b)=>off(up,h.u,a,h.v,b),n=ball?7:4;
+    c.beginPath();c.moveTo(...A);c.bezierCurveTo(...at(ball?-4:8,ball?-w*.8:-16),...at(len*.5,-w*.96),...at(len,-w));
+    for(let i=0;i<n;i++){const a=-w+2*w*(i+.5)/n,b=-w+2*w*(i+1)/n,sag=x=>(ball?7:3)*(1-(x/w)**2);c.quadraticCurveTo(...at(len+sag(a)+(ball?8:3),a),...at(len+sag(b),b))}
+    c.bezierCurveTo(...at(len*.5,w*.96),...at(ball?-4:8,ball?w*.8:16),...B);c.closePath();ink(c,fill,edge);
+    if(o.trim){ /* a white ruffle around the bottom */
+      const y=len-13,q=w*.99,m=9;c.beginPath();c.moveTo(...at(y,-q));for(let i=0;i<m;i++){const a=-q+2*q*(i+.5)/m,b=-q+2*q*(i+1)/m;c.quadraticCurveTo(...at(y+7*(1-(a/q)**2)-6,a),...at(y+7*(1-(b/q)**2),b))}
+      c.lineTo(...at(len,w));for(let i=n;i>0;i--){const a=-w+2*w*(i-.5)/n,b=-w+2*w*(i-1)/n,sag=x=>7*(1-(x/w)**2);c.quadraticCurveTo(...at(len+sag(a)+8,a),...at(len+sag(b),b))}
+      c.closePath();ink(c,'#fff')}
+  }
+  function capeShape(c,P,fill){
+    const {d,pp}=P,h=hang(P),len=h.len-6,w=Math.max(34,h.spread+12),at=(a,b)=>off([0,0],h.u,a,h.v,b);
+    c.beginPath();c.moveTo(...off(P.sh,d,3,pp,-15));c.lineTo(...off(P.sh,d,3,pp,15));c.quadraticCurveTo(...at(0,24),...at(len,w));
+    c.quadraticCurveTo(...at(len+9,w*.5),...at(len,0));c.quadraticCurveTo(...at(len+9,-w*.5),...at(len,-w));c.quadraticCurveTo(...at(0,-24),...off(P.sh,d,3,pp,-15));c.closePath();ink(c,fill);
+  }
+
+  function drawHead(c,P,f,o){
+    const h=f.a.head,u=dir(h),rv=[-u[1],u[0]],C=P.head,hair=o.hair,hat=o.hat,at=(a,b)=>[C[0]+u[0]*a+rv[0]*b,C[1]+u[1]*a+rv[1]*b];
+    const to=(a,b)=>c.lineTo(...at(a,b)),bend=(a,b,x,y)=>c.quadraticCurveTo(...at(a,b),...at(x,y)),start=(a,b)=>{c.beginPath();c.moveTo(...at(a,b))};
+    if(hat==='dark'){ /* smooth black helmet that slopes out over the shoulders */
+      start(-HR-3,-HR-9);bend(-4,-HR-3,4,-HR);bend(HR+6,-HR+1,HR+6,0);bend(HR+6,HR-1,4,HR);bend(-4,HR+3,-HR-3,HR+9);bend(-HR-9,0,-HR-3,-HR-9);c.closePath();ink(c,'#000','#fff');
+      poly(c,[at(4,-12),at(1,-2),at(1,2),at(4,12),at(-3,10),at(-5,3),at(-5,-3),at(-3,-10)],'#fff','#fff');
+      for(const b of[-5,0,5])line(c,[at(-11,b*.8),at(-18,b*1.3)],1.8,'#fff');
+      line(c,[at(8,0),at(HR+3,0)],1.5,'#fff');return}
+    if(hat==='helm'){ /* knight's helmet with a plume */
+      const cv=curve([at(HR-2,0),at(HR+13,-3),at(HR+15,-15),at(HR+2,-27)],[4,7,7,2]);union(c,[...tube(cv),...tufts(cv,3,0,3)],'#000');
+      start(-HR+1,-10);to(-2,-HR);bend(HR+4,-HR,HR+3,0);bend(HR+4,HR,-2,HR);to(-HR+1,10);bend(-HR-6,0,-HR+1,-10);c.closePath();ink(c,'#fff');
+      poly(c,[at(5,-HR-1),at(5,HR+1),at(-1,HR+1),at(-3,0),at(-1,-HR-1)],'#000');line(c,[at(HR+2,0),at(6,0)],2);
+      for(const b of[-9,-4.5,4.5,9])line(c,[at(-8,b),at(-14,b*.85)],2);return}
     if(hair==='long'){ /* hair falling past the shoulders, with a wavy bottom edge */
       const R=HR+4,bot=-(HR+12),p0=at(0,R);c.beginPath();c.arc(C[0],C[1],R,rad(h-90),rad(h+90));
       c.lineTo(...at(bot,R));
@@ -1657,92 +1885,196 @@ const Figures=(()=>{
     if(hair==='ponytail'){blob(c,at(6,HR+8),7,'#000',false);limb(c,[at(6,HR+8),at(-10,HR+12)],7,'#000')}
     if(hair==='pigtails'){blob(c,at(2,-HR-6),7,'#000',false);blob(c,at(2,HR+6),7,'#000',false)}
     if(hair==='bun')blob(c,at(HR+5,0),8,'#000',false);
-    if(kid)blob(c,C,HR,'#fff');else{c.save();c.translate(C[0],C[1]);c.rotate(rad(h+90));c.beginPath();c.ellipse(0,0,HR*.82,HR,0,0,Math.PI*2);c.fillStyle='#fff';c.fill();c.lineWidth=OL;c.strokeStyle='#000';c.stroke();c.restore()}
+    if(!o.doll)blob(c,C,HR,'#fff');else{c.save();c.translate(C[0],C[1]);c.rotate(rad(h+90));c.beginPath();c.ellipse(0,0,HR*.82,HR,0,0,Math.PI*2);ink(c,'#fff');c.restore();return}
+    if(o.beard){ /* a big wavy beard, with the smile drawn on top */
+      start(-3,-HR);bend(-HR-2,-HR-3,-HR-3,-9);bend(-HR-12,-7,-HR-13,0);bend(-HR-12,7,-HR-3,9);bend(-HR-2,HR+3,-3,HR);bend(-12,13,-7.5,4);bend(-9,0,-7.5,-4);bend(-12,-13,-3,-HR);c.closePath();ink(c,'#fff');
+      for(const b of[-9,-3.5,3.5,9])line(c,[at(-14,b),at(-21+Math.abs(b)*.5,b*.75)],1.5)}
     if(hair!=='none'){c.beginPath();c.arc(C[0],C[1],HR+1,rad(h-78),rad(h+78));c.closePath();c.fillStyle='#000';c.fill()}
-    if(kid){ /* face */
-      blob(c,at(-3,-6),2.3,'#000',false);blob(c,at(-3,6),2.3,'#000',false);
-      const m=at(-6,0);c.beginPath();c.arc(m[0],m[1],5,rad(h+180-55),rad(h+180+55));c.lineWidth=1.8;c.strokeStyle='#000';c.lineCap='round';c.stroke();
-    }
+    if(hair==='shaggy')for(const b of[-1,1]){poly(c,[at(12,b*13),at(-7,b*(HR+4)),at(3,b*10)],'#000');poly(c,[at(HR-2,b*3),at(1,b*7),at(6,b*14)],'#000')}
+    blob(c,at(-3,-6),2.3,'#000',false);blob(c,at(-3,6),2.3,'#000',false); /* face */
+    const m=at(o.beard?-8:-6,0);c.beginPath();c.arc(m[0],m[1],5,rad(h+180-55),rad(h+180+55));c.lineWidth=1.8;c.strokeStyle='#000';c.lineCap='round';c.stroke();
+    if(hat==='crown'){poly(c,[at(8,-16),at(28,-20),at(20,-9),at(33,0),at(20,9),at(28,20),at(8,16),at(10,0)],'#fff');for(const [a,b] of[[29,-20],[34,0],[29,20]])blob(c,at(a,b),2.6,'#000',false);for(const b of[-8,0,8])blob(c,at(14.5,b),2,'#000',false)}
+    if(hat==='circlet'){poly(c,[at(7,-16),at(16,-17),at(13,-8),at(21,0),at(13,8),at(16,17),at(7,16),at(9,0)],'#fff')}
+    if(hat==='cone'){ /* tall pointed princess hat with a floating veil */
+      start(58,0);bend(56,24,30,34);bend(16,38,2,46);bend(8,30,20,24);bend(40,14,58,0);c.closePath();ink(c,'#fff');
+      start(9,-16);to(60,0);to(9,16);bend(13,0,9,-16);c.closePath();ink(c,o.fill);line(c,[at(9,-16),at(12,0),at(9,16)],4)}
+    if(hat==='wizard'){start(12,-15);bend(34,-10,58,-12);bend(38,4,12,15);c.closePath();ink(c,o.fill);
+      start(8,-27);bend(17,0,8,27);bend(4,0,8,-27);c.closePath();ink(c,o.fill)}
+    if(hat==='bubble'){c.beginPath();c.arc(C[0],C[1],HR+7,0,7);c.lineWidth=OL;c.strokeStyle='#000';c.stroke();c.beginPath();c.arc(C[0],C[1],HR+3,rad(h+28),rad(h+62));c.lineWidth=2;c.stroke()}
   }
-  function render(c,s,{handles=false,hr=10}={}){
-    const f=s.fig,P=joints(f),d=P.d,pp=P.pp,kid=f.style==='kid',out=kid?f.outfit:'none';
-    c.save();c.translate(s.x,s.y);c.rotate(rad(s.rot));c.scale(s.k*(s.flip?-1:1),s.k);
-    const stripes=pattern(c,'stripes'),dots=pattern(c,'dots'),hatch=pattern(c,'hatch');
-    if(out==='cape')poly(c,[off(P.sh,d,0,pp,-15),off(P.sh,d,0,pp,15),off([0,0],d,-44,pp,28),off([0,0],d,-44,pp,-28)],'#000');
-    const legFill=out==='shirt'?hatch:'#fff';
-    for(const sd of'rl'){limb(c,[P[sd+'Hip'],P[sd+'Knee'],P[sd+'Foot']],kid?11:10,legFill);
-      if(kid)blob(c,P[sd+'Foot'],6.5,'#000',false);else blob(c,P[sd+'Foot'],5.5,'#fff')}
-    limb(c,[P.sh,P.head],8,'#fff');
-    limb(c,[off([0,0],d,5,pp,0),off(P.sh,d,-2,pp,0)],kid?27:24,out==='shirt'?stripes:out==='dress'?dots:'#fff');
-    if(out==='dress')poly(c,[off([0,0],d,22,pp,-12),off([0,0],d,22,pp,12),off([0,0],d,-28,pp,31),off([0,0],d,-28,pp,-31)],dots);
-    if(out==='cape'){const a=off([0,0],d,16,pp,-13),b=off([0,0],d,16,pp,13);c.lineWidth=4;c.strokeStyle='#000';c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+
+  function person(c,s,P){
+    const f=s.fig,{d,pp}=P,doll=f.style==='doll',o=doll?{}:LOOKS[f.style]||OUTFITS[f.outfit]||OUTFITS.dress,edge=o.edge||'#000';
+    const main=fillFor(c,s,!f.pattern||f.pattern==='own'?o.main||'plain':f.pattern),F=id=>id==='main'?main:fillFor(c,s,id||'plain'),hip=[0,0];
+    if(o.cape)capeShape(c,P,F(o.cape));
+    if(o.hat==='bubble')poly(c,[off(hip,d,18,pp,-19),off(P.sh,d,2,pp,-19),off(P.sh,d,2,pp,19),off(hip,d,18,pp,19)],'#fff'); /* backpack */
     for(const sd of'rl'){
-      limb(c,[P[sd+'Sh'],P[sd+'Elbow'],P[sd+'Hand']],kid?9:8,'#fff');
-      if(out==='shirt')limb(c,[P[sd+'Sh'],mix(P[sd+'Sh'],P[sd+'Elbow'],.6)],10,stripes);
-      if(out==='dress')blob(c,P[sd+'Sh'],7,dots);
-      blob(c,P[sd+'Hand'],5.5,'#fff');
+      const H=P[sd+'Hip'],K=P[sd+'Knee'],T=P[sd+'Foot'],lf=o.legs?F(o.legs):'#fff';
+      limb(c,[H,K,T],doll?10:o.suit?14:11,lf,edge);
+      if(o.shorts)limb(c,[H,mix(H,K,.62)],13,F(o.shorts));
+      if(o.boots)limb(c,[mix(K,T,.4),T],12.5,F(o.boots));
+      if(o.armor){limb(c,[mix(K,T,.2),T],11,'#fff');blob(c,K,7.5,'#fff')}
+      if(doll)blob(c,T,5.5,'#fff');else if(o.armor||o.suit)blob(c,T,8,'#fff');else blob(c,T,6.5,'#000',!!o.edge,edge)}
+    limb(c,[P.sh,P.head],8,'#fff');
+    limb(c,[off(hip,d,5,pp,0),off(P.sh,d,-2,pp,0)],doll?24:27,F(o.torso),edge);
+    if(o.skirt)skirt(c,P,o.skirt,o.skirtFill?F(o.skirtFill):main,o,edge);
+    if(o.bib){limb(c,[off(hip,d,3,pp,0),off(hip,d,4,pp,0)],27,main);poly(c,[off(hip,d,-2,pp,-14),off(hip,d,18,pp,-14),off(hip,d,18,pp,-9),off(hip,d,36,pp,-9),off(hip,d,36,pp,9),off(hip,d,18,pp,9),off(hip,d,18,pp,14),off(hip,d,-2,pp,14)],main);
+      for(const b of[-8,8]){line(c,[off(hip,d,35,pp,b),off(P.sh,d,8,pp,b*1.1)],4);blob(c,off(hip,d,34,pp,b),2.4,'#fff')}}
+    if(o.wrap)for(const b of[-1,1])line(c,[off(P.sh,d,8,pp,8*b),off(hip,d,18,pp,-7*b)]);
+    if(o.sash)limb(c,[off(hip,d,20,pp,-10),off(hip,d,20,pp,10)],4,'#000');
+    if(o.belt){line(c,[off(hip,d,16,pp,-14),off(hip,d,16,pp,14)],o.edge?4:5.5,o.edge||'#000');if(!o.edge)blob(c,off(hip,d,16,pp,0),3.4,'#fff')}
+    if(o.panel||o.suit){const q=[[36,-8],[36,8],[25,8],[25,-8]].map(([a,b])=>off(hip,d,a,pp,b));poly(c,q,'#fff');for(const b of[-4,0,4])blob(c,off(hip,d,30.5,pp,b),1.6,'#000',false)}
+    for(const sd of'rl'){
+      const S=P[sd+'Sh'],E=P[sd+'Elbow'],N=P[sd+'Hand'],sf=o.sleeveFill?F(o.sleeveFill):main;
+      if(o.armor&&sd==='r'){ /* sword */
+        const a=dir(f.a.rHand+58),b=[-a[1],a[0]],q=(x,y)=>off(N,a,x,b,y);poly(c,[q(9,-3.2),q(56,-3.2),q(64,0),q(56,3.2),q(9,3.2)],'#fff');line(c,[q(12,0),q(54,0)],1.2);limb(c,[q(8,-9),q(8,9)],2,'#000');limb(c,[q(8,0),q(-9,0)],2,'#000')}
+      limb(c,[S,E,N],doll?8:o.suit?12:9,o.sleeve==='full'||o.suit?sf:'#fff',edge);
+      if(o.sleeve==='short')limb(c,[S,mix(S,E,.6)],10,sf);
+      if(o.sleeve==='puff')blob(c,S,o.trim?9:7,main);
+      if(o.sleeve==='wide'){limb(c,[S,E],10,sf);const u=dir(f.a[sd+'Hand']),v=[-u[1],u[0]],w=mix(E,N,.8);union(c,[round(E,5),shape([off(E,u,0,v,-5),off(w,u,0,v,-9.5),off(w,u,2,v,9.5),off(E,u,0,v,5)])],sf)}
+      if(o.armor){blob(c,E,6,'#fff');blob(c,S,9,'#fff')}
+      blob(c,N,o.suit||o.gloves?6.5:5.5,o.gloves?'#000':'#fff',true,edge);
+      if(o.armor&&sd==='l'){ /* shield */
+        const q=(x,y)=>off(N,d,-x,pp,y);c.beginPath();c.moveTo(...q(-20,-17));c.quadraticCurveTo(...q(-15,0),...q(-20,17));c.quadraticCurveTo(...q(14,20),...q(27,0));c.quadraticCurveTo(...q(14,-20),...q(-20,-17));c.closePath();ink(c,main);
+        blob(c,N,6.5,'#fff')}
     }
-    if(!kid)for(const j of['rSh','lSh','rElbow','lElbow','rHip','lHip','rKnee','lKnee'])blob(c,P[j],2.6,'#000',false);
-    drawHead(c,P,f,kid);
+    if(o.fur){ /* white fur collar with little black specks */
+      const pts=[off(P.sh,d,0,pp,-19),off(P.sh,d,1,pp,-10),off(P.sh,d,-5,pp,0),off(P.sh,d,1,pp,10),off(P.sh,d,0,pp,19)];union(c,pts.map(p=>round(p,7.5)),'#fff');for(const p of pts)line(c,[p,off(p,d,-3.5,pp,0)],2)}
+    if(doll)for(const j of['rSh','lSh','rElbow','lElbow','rHip','lHip','rKnee','lKnee'])blob(c,P[j],2.6,'#000',false);
+    drawHead(c,P,f,{doll,hair:f.style==='kid'?((o.hat==='wizard'&&f.hair==='bun')||(o.hat==='bubble'&&f.hair!=='none')?'short':f.hair):o.hair,hat:o.hat,beard:o.beard,fill:main});
+  }
+
+  /* a big shaggy walking carpet of our own */
+  function furry(c,s,P){
+    const f=s.fig,{d,pp}=P,own=!f.pattern||f.pattern==='own',fill=own?'#fff':fillFor(c,s,f.pattern);
+    const fur=(pts,r,n)=>{const cv=curve(pts,r,n);union(c,[...tube(cv),...tufts(cv,5)],fill);if(own)hairs(c,cv)};
+    for(const sd of'rl'){fur([P[sd+'Hip'],P[sd+'Knee'],P[sd+'Foot']],[11,9.5,8.5],5);const T=P[sd+'Foot'];union(c,[round(T,8.5),round(off(T,d,-2,pp,sd==='l'?6:-6),6.5)],fill)}
+    fur([off(P.sh,d,6,pp,0),off([0,0],d,26,pp,0),off([0,0],d,-2,pp,0)],[17,21,18],5);
+    for(const sd of'rl'){fur([P[sd+'Sh'],P[sd+'Elbow'],P[sd+'Hand']],[10,8.5,7],5);blob(c,P[sd+'Hand'],6.5,'#fff')}
+    const u=dir(f.a.head),v=[-u[1],u[0]],C=P.head,at=(a,b)=>off(C,u,a,v,b),parts=[round(C,HR+1)];
+    for(let i=0;i<15;i++){const a=(i+.5)/15*Math.PI*2,x=Math.cos(a),y=Math.sin(a),l=x<-.2?13:6;parts.push(shape([at(x*HR-y*5,y*HR+x*5),at(x*(HR+l)-3,y*(HR+l)),at(x*HR+y*5,y*HR-x*5)]))}
+    union(c,parts,fill);
+    c.save();c.translate(...C);c.rotate(rad(f.a.head+90));c.beginPath();c.ellipse(0,3,12.5,13.5,0,0,7);c.fillStyle='#fff';c.fill();c.beginPath();c.ellipse(0,5,5,3.6,0,0,7);c.fillStyle='#000';c.fill();c.restore();
+    for(const b of[-6,6]){blob(c,at(2,b),2.4,'#000',false);line(c,[at(8,b*1.3),at(6.5,b*.5)],2)}
+    line(c,[at(-8,0),at(-11,0)],1.8);line(c,[at(-10,-6),at(-12,0),at(-10,6)],1.8);
+    for(const b of[-9,-4.5,0,4.5,9])line(c,[at(HR+3,b*.6),at(HR-6,b)],1.6);
+  }
+
+  /* ---------- creatures ---------- */
+  function legParts(P,k,r){return[taper(P[k],P[k+'Knee'],r[0],r[1]),taper(P[k+'Knee'],P[k+'Foot'],r[1],r[2]),round(P[k+'Foot'],r[3]),round([P[k+'Foot'][0]+4,P[k+'Foot'][1]+1],r[3]-1)]}
+  function headFrame(P,base,f){const u=dir(f.a.head),v=u[0]<-.2?[-u[1],u[0]]:[u[1],-u[0]];return(a,b)=>off(P[base],u,a,v,b)} /* a = toward the nose, b = up */
+
+  function wolf(c,s,P){
+    const f=s.fig,own=!f.pattern||f.pattern==='own',fill=fillFor(c,s,own?'light':f.pattern),R=[11,6,4.2,6];
+    union(c,[...legParts(P,'fF',[9,5.5,4,5.5]),...legParts(P,'fH',R)],fillFor(c,s,'shade'));
+    const tail=curve([P.pelvis,P.tail0,P.tail1],[8,10,2.5],5),back=curve([P.pelvis,mix(P.pelvis,P.chest,.5),P.chest],[14,14,18]),neck=curve([P.chest,P.neck],[17,12],5);
+    union(c,[...tube(tail),...tufts(tail.slice(2),5),...tube(back),...tube(neck),...tufts(neck,6,1),...tufts(back.slice(9),5,1),...legParts(P,'nF',[11,6,4.4,6]),...legParts(P,'nH',[14,6.5,4.4,6])],fill);
+    for(const k of['nF','nH']){const T=P[k+'Foot'];union(c,[round(T,5.2),round([T[0]+4,T[1]+1],4.4)],'#fff');line(c,[[T[0]+5,T[1]+1],[T[0]+5,T[1]+5]],1.4)}
+    const h=P.nH,q=dir(f.a.nHKnee);c.beginPath();c.arc(h[0],h[1],14,Math.atan2(q[1],q[0])-2.6,Math.atan2(q[1],q[0])-1);c.lineWidth=2;c.strokeStyle='#000';c.stroke();
+    const at=headFrame(P,'neck',f);
+    poly(c,[at(-2,8),at(-1,27),at(9,10)],'#000');
+    union(c,[round(at(0,0),13),taper(at(6,-1),at(26,-4),9.5,5.5),shape([at(-4,-8),at(-16,-13),at(-9,-1)]),shape([at(2,-10),at(-8,-20),at(-6,-7)]),shape([at(-11,3),at(-9,27),at(4,11)])],'#fff');
+    poly(c,[at(-7,10),at(-7.5,20),at(-1,12)],'#000');
+    c.beginPath();c.moveTo(...at(-2,13));c.quadraticCurveTo(...at(8,13),...at(24,3));c.lineTo(...at(10,5));c.quadraticCurveTo(...at(0,6),...at(-10,5));c.closePath();c.fillStyle=fill;c.fill();
+    blob(c,at(30,-1.5),3.6,'#000',false);line(c,[at(28,-7),at(18,-7.5),at(11,-5)],1.8);
+    poly(c,[at(4,4),at(9,3.5),at(10,1),at(5,1)],'#000');
+  }
+
+  function wing(c,P,a0,a1,S,fill){
+    const R=RIGS.dragon.limbs[4],E=add(S,a0,R[3]),T=add(E,a1,R[4]);
+    /* long finger bones fan from the wrist, between the wing tip and the back */
+    const tips=[T,add(E,a1-34,50),add(E,a1-68,44)],end=off(S,P.d,-26,P.dn,2);
+    c.beginPath();c.moveTo(...S);c.lineTo(...E);c.lineTo(...tips[0]);
+    for(const [p,q] of[[tips[0],tips[1]],[tips[1],tips[2]],[tips[2],end]]){const m=mix(mix(p,q,.5),E,.34);c.quadraticCurveTo(...m,...q)}
+    c.closePath();ink(c,fill);for(const t of tips.slice(1))line(c,[E,t],2);limb(c,[S,E,T],3,'#fff');
+    poly(c,[off(E,dir(a0),1,dir(a0+90),-3),off(E,dir(a0),11,dir(a0+90),2),off(E,dir(a0),1,dir(a0+90),4)],'#fff');
+  }
+  function dragon(c,s,P){
+    const f=s.fig,a=f.a,own=!f.pattern||f.pattern==='own',fill=own?'#fff':fillFor(c,s,f.pattern),shade=fillFor(c,s,'light');
+    wing(c,P,a.wing0+16,a.wing1+16,off(P.wing,P.d,8,P.dn,0),shade);
+    union(c,[...legParts(P,'fF',[8,6,5,6]),...legParts(P,'fH',[10,6.5,5,6])],shade);
+    const spine=curve([P.tail2,P.tail1,P.tail0,P.pelvis,P.chest,P.neck,P.neck1],[1.5,4.5,9,16,17,10,8.5]);
+    union(c,spine.filter((_,i)=>i%3===1).map(p=>{const n=[p[4],-p[3]],t=[p[3],p[4]],r=p[2],k=4+r*.45;return shape([off(p,n,r-2,t,-k*.7),off(p,n,r+k,t,-k*.8),off(p,n,r-2,t,k*.7)])}),'#000'); /* spikes along the back */
+    const e=spine[0],q=[-e[3],-e[4]],z=[-q[1],q[0]];poly(c,[off(e,q,-3,z,0),off(e,q,3,z,8),off(e,q,15,z,0),off(e,q,3,z,-8)],'#000');
+    union(c,[...tube(spine),...legParts(P,'nF',[10,6.5,5.5,6.5]),...legParts(P,'nH',[14,7.5,5.5,6.5])],fill);
+    /* belly plates run from the chest up the neck */
+    const under=spine.slice(23);c.beginPath();
+    under.forEach((p,i)=>{const w=off(p,[-p[4],p[3]],p[2]*.35,[0,0],0);i?c.lineTo(...w):c.moveTo(...w)});for(const p of [...under].reverse())c.lineTo(p[0]-p[4]*p[2],p[1]+p[3]*p[2]);c.closePath();c.fillStyle='#fff';c.fill();
+    line(c,under.map(p=>off(p,[-p[4],p[3]],p[2]*.35,[0,0],0)),1.8);under.forEach((p,i)=>{if(i%2===0)line(c,[off(p,[-p[4],p[3]],p[2]*.35,[0,0],0),off(p,[-p[4],p[3]],p[2],[0,0],0)],1.6)});
+    union(c,legParts(P,'nF',[8.5,6.5,5.5,6.5]),fill);
+    for(const k of['nF','nH']){const T=P[k+'Foot'];for(const x of[1,6,11])poly(c,[[T[0]+x-3,T[1]+3],[T[0]+x+2.5,T[1]+7],[T[0]+x,T[1]]],'#fff')}
+    const h=P.nH,g=Math.atan2(P.nHKnee[1]-h[1],P.nHKnee[0]-h[0]);c.beginPath();c.arc(h[0],h[1],13.5,g-2.5,g-.9);c.lineWidth=2;c.strokeStyle='#000';c.stroke();
+    wing(c,P,a.wing0,a.wing1,P.wing,own?shade:'#fff');
+    const at=headFrame(P,'neck1',f);
+    for(const x of[4,-2]){const cv=curve([at(x,8),at(x-11,17),at(x-25,18)],[4,3,.8],5);union(c,tube(cv),x>0?'#000':'#fff')}
+    poly(c,[at(-6,-3),at(-19,-8),at(-10,-9),at(-15,-17),at(-1,-10)],'#fff');
+    union(c,[round(at(0,0),12),taper(at(6,0),at(27,-1),9,6.5),round(at(28,2),5.5),round(at(5,6),7)],fill);
+    line(c,[at(32,-4),at(24,-3.5),at(16,-5.5),at(7,-3)],2);poly(c,[at(25,-4),at(22.5,-10),at(20,-4.5)],'#fff');
+    blob(c,at(30,4),1.7,'#000',false);blob(c,at(6,5),4.6,'#fff');c.beginPath();c.ellipse(...at(7,5),1.5,3.6,rad(a.head),0,7);c.fillStyle='#000';c.fill();line(c,[at(1,11),at(11,8.5)],2.4);
+  }
+
+  /* ---------- the outside world ---------- */
+  function render(c,s){
+    const P=joints(s.fig),st=s.fig.style;
+    c.save();c.translate(s.x,s.y);c.rotate(rad(s.rot));c.scale(s.k*(s.flip?-1:1),s.k);
+    (st==='wolf'?wolf:st==='dragon'?dragon:st==='furry'?furry:person)(c,s,P);
     c.restore();
-    if(handles)for(const j of HANDLES){const q=toCanvas(s,P[j]);
-      const col=j==='pelvis'?'43,151,212':'229,53,42';
+  }
+  function handles(c,s,hr){
+    const P=joints(s.fig),R=rigOf(s.fig.style);if(R.creature)hr*=.85;
+    for(const j of R.dots){const q=toCanvas(s,P[j]),col=j==='pelvis'?'43,151,212':'229,53,42';
       c.beginPath();c.arc(q[0],q[1],hr,0,Math.PI*2);c.fillStyle='rgba('+col+',.25)';c.fill();
       c.lineWidth=hr*.32;c.strokeStyle='rgba('+col+',.95)';c.stroke();
       c.beginPath();c.arc(q[0],q[1],hr*.28,0,Math.PI*2);c.fillStyle='rgba('+col+',1)';c.fill()}
   }
-  function make(opts,pose){return{style:opts.style,hair:opts.hair,outfit:opts.outfit,a:{...POSES[pose]||POSES.Standing}}}
-  function setPose(fig,pose){fig.a={...POSES[pose]}}
-  return{make,setPose,render,hit,drag,poses:Object.keys(POSES),scaleFor:h=>h/TALL};
+  function make(opts,pose){const all=posesOf(opts.style);return{...opts,a:{...(all[pose]||all.Standing)}}}
+  function setPose(fig,pose){const all=posesOf(fig.style);fig.a={...(all[pose]||all.Standing)}}
+  return{make,setPose,render,handles,hit,drag,isCreature,rigOf,posesFor:st=>Object.keys(posesOf(st)),
+    scaleFor:(fig,h)=>h/rigOf(fig.style).tall};
 })();
 </script>
 <script>/* js/draw.js */
 /* Draw tab: pen, words and stickers on a paper strip */
 const Draw=(()=>{
   const dc=$('dc'),dx=dc.getContext('2d',{willReadFrequently:true}),ov=$('ov');
-  const undo=[];let erase=false,drawing=false,last=null,stk=null,drag=null,panY=null;const pts=new Map();
+  const undo=[];let erase=false,drawing=false,last=null,stk=null,drag=null,pan=null;const pts=new Map();
+  /* The drawing canvas is see-through wherever nothing has been drawn (the white paper is just its
+     background). That is what lets a new sticker slide in behind things that are already there.
+     wide = sideways paper: the canvas is long left to right on screen, and turned when it prints. */
+  let wide=false;
+  const newCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+  const paperLen=()=>wide?dc.width:dc.height;
+  const setLen=n=>wide?size(n,dc.height,'copy'):size(dc.width,n,'copy');
+  const startLen=()=>Math.round(W*(wide?2.2:1.25));
+  function showWide(){$('draw').classList.toggle('wide',wide);$('ori').setAttribute('aria-pressed',wide)}
+  let hintT;const hint0=$('phint').textContent;
+  function hint(m){$('phint').textContent=m;clearTimeout(hintT);hintT=setTimeout(()=>{$('phint').textContent=hint0},5000)}
 
   function size(w,h,mode){ /* mode: 'copy' keeps the drawing, 'scale' stretches it to the new width */
     let old=null;
     if(mode){old=document.createElement('canvas');old.width=dc.width;old.height=dc.height;old.getContext('2d').drawImage(dc,0,0)}
-    dc.width=w;dc.height=h;dx.fillStyle='#fff';dx.fillRect(0,0,w,h);
+    dc.width=w;dc.height=h;
     if(old){const k=mode==='scale'?w/old.width:1;dx.drawImage(old,0,0,old.width*k,old.height*k)}
-    if(mode!=='copy')undo.length=0;overlay();
+    if(mode==='scale')undo.length=0;overlay();
   }
-  const snap=()=>{undo.push(dx.getImageData(0,0,dc.width,dc.height));if(undo.length>25)undo.shift()};
+  /* undo remembers the paper's size and direction too; long papers keep fewer steps to save memory */
+  const snap=()=>{undo.push({wide,img:dx.getImageData(0,0,dc.width,dc.height)});
+    let n=0;for(const s of undo)n+=s.img.data.length;while(undo.length>25||(undo.length>3&&n>9e7))n-=undo.shift().img.data.length};
+  function restore(s){if(!s)return;if(s.wide!==wide){wide=s.wide;showWide()}
+    if(s.img.width!==dc.width||s.img.height!==dc.height)size(s.img.width,s.img.height);dx.putImageData(s.img,0,0);overlay()}
   const pos=e=>{const r=dc.getBoundingClientRect();return[(e.clientX-r.left)*dc.width/r.width,(e.clientY-r.top)*dc.height/r.height]};
-  /* ----- pattern brushes: each paints a fixed, hidden pattern into the paper ----- */
-  const BRUSHES=[
-    ['ink','Ink',1,1,()=>{}],
-    ['shade','Gray shading',2,2,(x)=>{x.fillRect(0,0,1,1);x.fillRect(1,1,1,1)}],
-    ['light','Light shading',4,4,(x)=>{x.fillRect(0,0,1,1);x.fillRect(2,2,1,1)}],
-    ['stripes','Stripes',8,8,(x,s)=>x.fillRect(0,0,s,3)],
-    ['vstripes','Up-and-down stripes',8,8,(x,s)=>x.fillRect(0,0,3,s)],
-    ['diag','Diagonal lines',10,10,(x)=>{x.lineWidth=2.6;x.beginPath();x.moveTo(-2,12);x.lineTo(12,-2);x.moveTo(-2,2);x.lineTo(2,-2);x.moveTo(8,12);x.lineTo(12,8);x.stroke()}],
-    ['checkers','Checkers',16,16,(x)=>{x.fillRect(0,0,8,8);x.fillRect(8,8,8,8)}],
-    ['dots','Polka dots',12,12,(x)=>{x.beginPath();x.arc(3,3,2.4,0,7);x.arc(9,9,2.4,0,7);x.fill()}],
-    ['grid','Grid',12,12,(x)=>{x.fillRect(0,0,12,1.5);x.fillRect(0,0,1.5,12)}],
-    ['bricks','Bricks',16,10,(x)=>{x.fillRect(0,0,16,1.5);x.fillRect(0,5,16,1.5);x.fillRect(0,0,1.5,5);x.fillRect(8,5,1.5,5)}],
-    ['waves','Waves',16,8,(x)=>{x.lineWidth=1.8;x.beginPath();for(let i=0;i<=16;i++)x.lineTo(i,4+2.5*Math.sin(i/16*Math.PI*2));x.stroke()}],
-    ['hearts','Hearts',16,16,(x)=>{x.beginPath();x.moveTo(8,13);x.bezierCurveTo(1,8,2,2,8,5.5);x.bezierCurveTo(14,2,15,8,8,13);x.fill()}],
-    ['stars','Stars',16,16,(x)=>{x.beginPath();for(let i=0;i<10;i++){const r=i%2?2.6:6.2,a=-Math.PI/2+i*Math.PI/5;x.lineTo(8+r*Math.cos(a),8.5+r*Math.sin(a))}x.closePath();x.fill()}]
-  ];
-  let brush=store.get('brush','ink');if(!BRUSHES.some(b=>b[0]===brush))brush='ink';
+  /* ----- pattern brushes (PATTERNS in core.js): each paints a fixed, hidden pattern into the paper ----- */
+  let brush=store.get('brush','ink');if(!PATTERNS.some(b=>b[0]===brush))brush='ink';
   const patCache={};
-  function tile(id,k){const B=BRUSHES.find(b=>b[0]===id),c=document.createElement('canvas');
-    c.width=Math.max(1,Math.round(B[2]*k));c.height=Math.max(1,Math.round(B[3]*k));const x=c.getContext('2d');
-    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';x.strokeStyle='#000';x.scale(c.width/B[2],c.height/B[3]);B[4](x,B[2]);
-    /* keep tiles pure black and white so they print crisply */
-    const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){const v=d.data[i]<140?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c}
   function inkStyle(){
     if(brush==='ink')return'#000';
     const k=Math.max(1,Math.round(+$('bsz').value*sc())),key=brush+k;
-    return patCache[key]||(patCache[key]=dx.createPattern(tile(brush,k),'repeat'));
+    return patCache[key]||(patCache[key]=dx.createPattern(patternTile(brush,k),'repeat'));
   }
-  for(const B of BRUSHES){
+  for(const B of PATTERNS){
     const b=document.createElement('button');b.type='button';b.title=B[1];b.setAttribute('aria-label',B[1]);b.setAttribute('aria-pressed',B[0]===brush);
     const c=document.createElement('canvas');c.width=72;c.height=48;const x=c.getContext('2d');
-    if(B[0]==='ink'){x.fillStyle='#000';x.beginPath();x.arc(36,24,13,0,7);x.fill()}else{x.fillStyle=x.createPattern(tile(B[0],2),'repeat');x.fillRect(0,0,72,48)}
+    if(B[0]==='ink'){x.fillStyle='#000';x.beginPath();x.arc(36,24,13,0,7);x.fill()}else{x.fillStyle=x.createPattern(patternTile(B[0],2),'repeat');x.fillRect(0,0,72,48)}
     b.appendChild(c);b.addEventListener('click',()=>{brush=B[0];store.set('brush',brush);erase=false;$('er').setAttribute('aria-pressed',false);for(const o of $('brushes').children)o.setAttribute('aria-pressed',o===b)});
     $('brushes').appendChild(b);
   }
@@ -1751,30 +2083,54 @@ const Draw=(()=>{
   const penSize=()=>Math.round(1+Math.pow(+$('pen').value/100,2)*89);
   const showPen=()=>$('pens').textContent='('+penSize()+')';
   $('pen').addEventListener('input',showPen);showPen();
-  function stroke(a,b){dx.strokeStyle=erase?'#fff':inkStyle();dx.lineWidth=(erase?Math.min(150,penSize()*3):penSize())*sc();dx.lineCap='round';dx.lineJoin='round';dx.beginPath();dx.moveTo(a[0],a[1]);dx.lineTo(b[0],b[1]);dx.stroke()}
-  const avgY=()=>{let t=0;for(const p of pts.values())t+=p;return t/pts.size};
+  function stroke(a,b){dx.globalCompositeOperation=erase?'destination-out':'source-over';dx.strokeStyle=erase?'#000':inkStyle();dx.lineWidth=(erase?Math.min(150,penSize()*3):penSize())*sc();dx.lineCap='round';dx.lineJoin='round';dx.beginPath();dx.moveTo(a[0],a[1]);dx.lineTo(b[0],b[1]);dx.stroke();dx.globalCompositeOperation='source-over'}
+  const mid=()=>{let x=0,y=0;for(const p of pts.values()){x+=p[0];y+=p[1]}return[x/pts.size,y/pts.size]};
 
   /* one finger draws (or drags a sticker); two fingers scroll the page */
   for(const c of[dc,ov])c.addEventListener('contextmenu',e=>e.preventDefault()); /* no 'Save image as' on long press */
   const handleR=()=>7*dc.width/dc.getBoundingClientRect().width;
   dc.addEventListener('pointerdown',e=>{e.preventDefault();try{dc.setPointerCapture(e.pointerId)}catch(_){}
-    pts.set(e.pointerId,e.clientY);
+    pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pts.size===1){const p=pos(e);
       if(stk&&stk.kind==='figure'){const j=Figures.hit(stk,p,handleR()*3);drag=j?{joint:j}:null;return}
       if(stk){drag={off:[stk.x-p[0],stk.y-p[1]]};return}
       snap();drawing=true;last=p;stroke(p,p)}
-    else{drag=null;if(drawing){const s0=undo.pop();if(s0)dx.putImageData(s0,0,0)}drawing=false;panY=avgY()}});
-  dc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e.clientY);
-    if(panY!==null){const y=avgY();window.scrollBy(0,panY-y);panY=y;return}
+    else{drag=null;if(drawing)restore(undo.pop());drawing=false;pan=mid()}});
+  dc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pan){const m=mid();window.scrollBy(0,pan[1]-m[1]);$('cvs').scrollLeft+=pan[0]-m[0];pan=m;return}
     if(drag&&stk){const p=pos(e);if(drag.joint)Figures.drag(stk,drag.joint,p);else{stk.x=p[0]+drag.off[0];stk.y=p[1]+drag.off[1]}overlay();return}
     if(drawing){const p=pos(e);stroke(last,p);last=p}});
-  const lift=e=>{pts.delete(e.pointerId);drawing=false;drag=null;if(panY!==null)panY=pts.size?avgY():null};
+  const lift=e=>{pts.delete(e.pointerId);drawing=false;if(drag&&stk)fitPaper();drag=null;if(pan)pan=pts.size?mid():null};
   for(const t of['pointerup','pointercancel'])dc.addEventListener(t,lift);
 
   $('er').addEventListener('click',()=>{erase=!erase;$('er').setAttribute('aria-pressed',erase)});
-  $('un').addEventListener('click',()=>{const s=undo.pop();if(s)dx.putImageData(s,0,0)});
-  $('cl').addEventListener('click',()=>{snap();dx.fillStyle='#fff';dx.fillRect(0,0,dc.width,dc.height)});
-  $('lg').addEventListener('click',()=>{size(dc.width,dc.height+Math.round(W/2),'copy');dc.scrollIntoView({block:'end',behavior:'smooth'})});
+  $('un').addEventListener('click',()=>restore(undo.pop()));
+  $('cl').addEventListener('click',async()=>{if(inkBox()&&!await askSure('Are you sure you want to clear your drawing?','Yes, clear it'))return;snap();dx.clearRect(0,0,dc.width,dc.height);overlay()});
+  /* ----- paper length and direction ----- */
+  function inkBox(){ /* the area that has ink on it, or null when the paper is blank */
+    return boxOf(dx.getImageData(0,0,dc.width,dc.height));
+  }
+  function boxOf(img){
+    const w=img.width,h=img.height,d=img.data;let x0=w,y0=h,x1=-1,y1=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;
+      if(d[i+3]>60&&d[i]+d[i+1]+d[i+2]<600){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    return x1<0?null:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+  }
+  function showEnd(){if(wide)$('cvs').scrollTo({left:1e6,behavior:'smooth'});else dc.scrollIntoView({block:'end',behavior:'smooth'})}
+  $('lg').addEventListener('click',()=>{snap();setLen(paperLen()+Math.round(W/2));showEnd()});
+  $('sh').addEventListener('click',()=>{ /* trims blank paper from the end, but never cuts into the drawing */
+    const b=inkBox(),end=b?(wide?b.x+b.w:b.y+b.h)+Math.round(12*sc()):0,n=Math.max(Math.round(W/2),end,paperLen()-Math.round(W/2));
+    if(n>=paperLen()){hint(b&&end>W/2?'That\u2019s as short as it goes without cutting off your drawing.':'That\u2019s as short as the paper goes.');return}
+    snap();setLen(n);if(stk){stk.x=Math.min(stk.x,dc.width);stk.y=Math.min(stk.y,dc.height);overlay()}});
+  $('rs').addEventListener('click',async()=>{if((stk||inkBox())&&!await askSure('Are you sure you want to start over?','Yes, start over'))return;endPlacing();snap();const n=startLen();size(wide?n:W,wide?W:n);$('cvs').scrollLeft=0;hint('Fresh paper! Tap Undo to get the old one back.')});
+  $('ori').addEventListener('click',()=>{
+    snap();const b=inkBox();let keep=null;if(b){keep=newCanvas(b.w,b.h);keep.getContext('2d').drawImage(dc,-b.x,-b.y)}
+    wide=!wide;showWide();let n=startLen();const m=Math.round(12*sc());
+    if(!keep)size(wide?n:W,wide?W:n);
+    else{ /* bring the drawing along, shrinking it only if it is too big to fit across */
+      const k=Math.min(1,(W-m)/(wide?b.h:b.w)),w=b.w*k,h=b.h*k;n=Math.max(n,Math.ceil((wide?w:h)+m*2));size(wide?n:W,wide?W:n);
+      dx.drawImage(keep,Math.round(wide?m:(W-w)/2),Math.round(wide?(W-h)/2:m),w,h)}
+    if(stk){stk.x=Math.min(dc.width/2,W);stk.y=dc.height/2;refreshWords()}overlay();$('cvs').scrollLeft=0});
 
   /* Pen / Words / Stickers switch */
   const modes=[...document.querySelectorAll('#modes button')];
@@ -1782,38 +2138,93 @@ const Draw=(()=>{
   modes.forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
   setMode(store.get('dmode','pen'));
 
-  /* ----- placing a sticker or words before stamping ----- */
-  function overlay(stamp){
-    const c=(stamp?dc:ov).getContext('2d');if(!stamp){ov.width=dc.width;ov.height=dc.height}
-    if(!stk)return;
-    if(stk.kind==='figure'){stk.k=Figures.scaleFor(dc.width*$('ssz').value/100*1.3);stk.rot=+$('srt').value;Figures.render(c,stk,{handles:!stamp,hr:handleR()});return}
-    const w=stk.kind==='words'?stk.img.width*stk.img.k:dc.width*$('ssz').value/100,h=w*stk.img.height/stk.img.width;
-    c.save();c.translate(stk.x,stk.y);c.rotate($('srt').value*Math.PI/180);if(stk.flip)c.scale(-1,1);
-    c.drawImage(stk.img,-w/2,-h/2,w,h);
-    if(!stamp){c.setLineDash([10,7]);c.strokeStyle='#e5352a';c.lineWidth=3*sc();c.strokeRect(-w/2-8,-h/2-8,w+16,h+16)}
-    c.restore();
+  /* ----- placing a sticker, words or a figure before stamping ----- */
+  const across=()=>W*$('ssz').value/100;
+  function itemSize(){const w=stk.kind==='words'?stk.img.width*stk.img.k:across();return[w,w*stk.img.height/stk.img.width]}
+  function inItem(c,fn){c.save();c.translate(stk.x,stk.y);c.rotate($('srt').value*Math.PI/180);if(stk.flip)c.scale(-1,1);fn(...itemSize());c.restore()}
+  /* draw the item being placed, exactly as it will be stamped */
+  function drawItem(c){
+    if(stk.kind==='figure'){stk.k=Figures.scaleFor(stk.fig,across()*1.3);stk.rot=+$('srt').value;Figures.render(c,stk);return}
+    const pic=x=>inItem(x,(w,h)=>x.drawImage(stk.img,-w/2,-h/2,w,h));
+    if(!stk.img.tones){pic(c);return}
+    /* gray or colored stickers become black dots at their final size, so the screen matches the print */
+    const t=newCanvas(c.canvas.width,c.canvas.height),x=t.getContext('2d',{willReadFrequently:true});pic(x);
+    const [w,h]=itemSize(),r=Math.hypot(w,h)/2+2,x0=Math.max(0,Math.floor(stk.x-r)),y0=Math.max(0,Math.floor(stk.y-r)),x1=Math.min(t.width,Math.ceil(stk.x+r)),y1=Math.min(t.height,Math.ceil(stk.y+r));
+    if(x1<=x0||y1<=y0)return;
+    const id=x.getImageData(x0,y0,x1-x0,y1-y0),d=id.data,B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+    for(let i=0,p=0;i<d.length;i+=4,p++){const a=d[i+3];if(a<26){d[i+3]=0;continue}
+      const v=255-(255-(d[i]*.3+d[i+1]*.59+d[i+2]*.11))*a/255,px=p%id.width+x0,py=Math.floor(p/id.width)+y0;
+      const ink=v<100||(v<236&&v<B[(py&3)*4+(px&3)]*8.5+100);d[i]=d[i+1]=d[i+2]=ink?0:255;d[i+3]=255}
+    x.putImageData(id,x0,y0);c.drawImage(t,0,0);
   }
-  function startPlacing(img,kind,startSize){
-    stk={img,kind,x:dc.width/2,y:Math.min(dc.height/2,W*.7),flip:false};
-    $('srt').value=0;$('ssz').value=startSize;$('place').hidden=false;overlay();
-    $('place').scrollIntoView({block:'start',behavior:'smooth'});
+  function overlay(){
+    const c=ov.getContext('2d');ov.width=dc.width;ov.height=dc.height;if(!stk)return;
+    drawItem(c);if(stk.back)c.drawImage(dc,0,0); /* "Behind": show the drawing on top of the item */
+    if(stk.kind==='figure')Figures.handles(c,stk,handleR());
+    else inItem(c,(w,h)=>{c.setLineDash([10,7]);c.strokeStyle='#e5352a';c.lineWidth=3*sc();c.strokeRect(-w/2-8,-h/2-8,w+16,h+16)});
   }
-  const endPlacing=()=>{stk=null;$('place').hidden=true;overlay()};
+  /* if the item hangs off the end of the paper, make the paper longer so nothing gets cut off */
+  function fitPaper(){
+    const more=Math.round(W*1.5),t=newCanvas(dc.width+(wide?more:0),dc.height+(wide?0:more)),x=t.getContext('2d',{willReadFrequently:true});drawItem(x);
+    const w=wide?more:dc.width,h=wide?dc.height:more,d=x.getImageData(wide?dc.width:0,wide?0:dc.height,w,h).data;let far=-1;
+    for(let i=3,p=0;i<d.length;i+=4,p++)if(d[i]>60){const at=wide?p%w:Math.floor(p/w);if(at>far)far=at}
+    if(far>=0)setLen(paperLen()+far+1+Math.round(10*sc()));
+  }
+  function stampItem(){
+    if(!stk)return;snap();fitPaper();
+    const t=newCanvas(dc.width,dc.height);drawItem(t.getContext('2d'));
+    dx.globalCompositeOperation=stk.back?'destination-over':'source-over';dx.drawImage(t,0,0);
+    /* outline stickers (speech bubbles!) get a white middle under everything, so things placed behind them later stay hidden */
+    if(stk.img&&stk.img.inside){dx.globalCompositeOperation='destination-over';inItem(dx,(w,h)=>dx.drawImage(stk.img.inside,-w/2,-h/2,w,h))}
+    dx.globalCompositeOperation='source-over';endPlacing();
+  }
+  /* the middle of the part of the paper you can see right now */
+  function spot(){
+    const r=dc.getBoundingClientRect(),b=$('cvs').getBoundingClientRect(),k=dc.width/r.width;
+    const l=Math.max(r.left,b.left,0),rt=Math.min(r.right,b.right,innerWidth),t=Math.max(r.top,0),bt=Math.min(r.bottom,innerHeight);
+    const m=W*.3,cl=(v,n)=>Math.max(Math.min(m,n/2),Math.min(v,n-Math.min(m,n/2)));
+    if(rt-l<60||bt-t<60)return[wide?Math.min(dc.width/2,W*.8):dc.width/2,Math.min(dc.height/2,W*.7)];
+    return[wide?cl(((l+rt)/2-r.left)*k,dc.width):dc.width/2,wide?dc.height/2:cl(((t+bt)/2-r.top)*k,dc.height)];
+  }
+  function openPlacing(item,startSize){
+    /* going from, say, a sticker to words keeps the sticker instead of losing it */
+    if(stk&&stk.kind!==item.kind)stampItem();
+    const [x,y]=spot();stk={x,y,flip:false,back:false,...item};
+    $('srt').value=0;$('ssz').value=startSize;$('sbk').setAttribute('aria-pressed',false);$('place').hidden=false;$('draw').classList.add('placing');overlay();
+    if(matchMedia('(max-width:760px)').matches)$('place').scrollIntoView({block:'start',behavior:'smooth'});
+  }
+  const endPlacing=()=>{stk=null;$('place').hidden=true;$('draw').classList.remove('placing');overlay()};
   for(const id of['ssz','srt'])$(id).addEventListener('input',()=>overlay());
   $('sfl').addEventListener('click',()=>{if(stk){stk.flip=!stk.flip;overlay()}});
-  $('sok').addEventListener('click',()=>{if(!stk)return;snap();overlay(true);endPlacing()});
+  $('sbk').addEventListener('click',()=>{if(stk){stk.back=!stk.back;$('sbk').setAttribute('aria-pressed',stk.back);overlay()}});
+  $('sok').addEventListener('click',stampItem);
   $('sno').addEventListener('click',endPlacing);
 
   /* ----- posable figures ----- */
-  const figOpts=()=>({style:$('fst').value,hair:$('fha').value,outfit:$('fou').value});
-  function syncKidOnly(){for(const el of document.querySelectorAll('.kidonly'))el.hidden=$('fst').value!=='kid'}
-  function addFigure(pose){
-    stk={kind:'figure',fig:Figures.make(figOpts(),pose),x:dc.width/2,y:Math.min(dc.height*.55,dc.height-W*.45),flip:false,rot:0,k:1};
-    $('srt').value=0;$('ssz').value=65;$('place').hidden=false;overlay();$('place').scrollIntoView({block:'start',behavior:'smooth'});
+  for(const [id,name] of [['own','The outfit\u2019s own'],['plain','Plain white'],...PATTERNS.map(p=>[p[0],p[0]==='ink'?'Solid black':p[1]])]){const o=document.createElement('option');o.value=id;o.textContent=name;$('fpa').appendChild(o)}
+  const figOpts=()=>({style:$('fst').value,hair:$('fha').value,outfit:$('fou').value,pattern:$('fpa').value||'own'});
+  const placingFigure=()=>stk&&stk.kind==='figure';
+  function syncFigureMenus(){const st=$('fst').value;
+    for(const el of document.querySelectorAll('.kidonly'))el.hidden=st!=='kid';$('fpaw').hidden=st==='doll';
+    $('fpal').textContent=Figures.isCreature(st)?'Pattern':'Outfit pattern';
+    $('fposes').textContent='';for(const p of Figures.posesFor(st))$('fposes').appendChild(chip(p,()=>{if(placingFigure()){Figures.setPose(stk.fig,p);overlay()}else addFigure(p)}))}
+  /* how much room the figure really takes up, measured from a drawing of it */
+  function figureBox(){
+    const n=W*2,t=newCanvas(n,n),x=t.getContext('2d',{willReadFrequently:true}),px=stk.x,py=stk.y;stk.x=stk.y=W;drawItem(x);stk.x=px;stk.y=py;
+    const b=boxOf(x.getImageData(0,0,n,n));return{x:b.x-W+px,y:b.y-W+py,w:b.w,h:b.h};
   }
-  for(const pose of Figures.poses)$('fposes').appendChild(chip(pose,()=>{if(stk&&stk.kind==='figure'){Figures.setPose(stk.fig,pose);overlay()}else addFigure(pose)}));
+  function addFigure(pose){
+    if(stk)stampItem(); /* adding another one keeps the one you were posing */
+    openPlacing({kind:'figure',fig:Figures.make(figOpts(),pose),rot:0,k:1},65);
+    const m=Math.round(10*sc()),x=stk.x,y=stk.y;let b=figureBox();
+    if(b.w>dc.width-m*2||b.h>dc.height-m*2){$('ssz').value=Math.floor(65*Math.min((dc.width-m*2)/b.w,(dc.height-m*2)/b.h));b=figureBox()}
+    /* center it, hat, wings, tail and all, without hanging off the paper */
+    const fit=(v,size,n)=>Math.max(size/2+m,Math.min(v,n-size/2-m));
+    stk.x+=fit(x,b.w,dc.width)-(b.x+b.w/2);stk.y+=fit(y,b.h,dc.height)-(b.y+b.h/2);overlay();
+  }
   $('fadd').addEventListener('click',()=>addFigure('Standing'));
-  for(const id of['fst','fha','fou'])$(id).addEventListener('change',()=>{syncKidOnly();if(stk&&stk.kind==='figure'){Object.assign(stk.fig,figOpts());overlay()}});
+  for(const id of['fst','fha','fou','fpa'])$(id).addEventListener('change',()=>{syncFigureMenus();
+    if(placingFigure()){const was=stk.fig.style;Object.assign(stk.fig,figOpts());if(Figures.rigOf(was)!==Figures.rigOf(stk.fig.style))Figures.setPose(stk.fig,'Standing');overlay()}});
 
   /* ----- words -----
      Size sets the letter height; the words wrap to fit the paper. The text is drawn large on its
@@ -1826,18 +2237,22 @@ const Draw=(()=>{
     const m=document.createElement('canvas').getContext('2d');m.font=font;
     /* shrink if needed so the longest single word still fits across the paper */
     const longest=Math.max(1,...t.split(/\s+/).filter(Boolean).map(w=>m.measureText(w).width));
-    const k=Math.min(letterPx()/WPX,dc.width*.94/longest),maxW=dc.width*.94/k;
-    const lines=[];
+    const room=wide?Math.min(dc.width*.94,W*1.6):dc.width*.94; /* on sideways paper, wrap into caption-sized blocks */
+    let k=Math.min(letterPx()/WPX,room/longest),maxW,lines;
+    for(;;){
+    maxW=room/k;lines=[];
     for(const para of t.split('\n')){
       if(!para.trim()){lines.push('');continue}
       let cur='';
       for(const w of para.trim().split(/\s+/)){const tt=cur?cur+' '+w:w;if(m.measureText(tt).width>maxW&&cur){lines.push(cur);cur=w}else cur=tt}
       lines.push(cur);
     }
-    const lh=WPX*1.2,pad=WPX,wide=Math.max(maxW,...lines.map(l=>m.measureText(l).width));
-    const c=document.createElement('canvas');c.width=Math.ceil(wide+pad*2);c.height=Math.ceil(lines.length*lh+pad*2);
+    if(!wide||k<.05||lines.length*1.2*WPX*k<=W*.92)break;k*=.92; /* sideways paper can't get taller, so shrink to fit */
+    }
+    const lh=WPX*1.2,pad=WPX,textW=Math.max(maxW,...lines.map(l=>m.measureText(l).width));
+    const c=document.createElement('canvas');c.width=Math.ceil(textW+pad*2);c.height=Math.ceil(lines.length*lh+pad*2);
     const x=c.getContext('2d',{willReadFrequently:true});x.font=font;x.fillStyle='#000';x.textBaseline='middle';x.textAlign=al;
-    const ax=al==='left'?pad:al==='right'?pad+wide:pad+wide/2;
+    const ax=al==='left'?pad:al==='right'?pad+textW:pad+textW/2;
     lines.forEach((l,n)=>x.fillText(l,ax,pad+lh*n+lh/2));
     /* trim to the ink, keeping blank lines' height */
     const d=x.getImageData(0,0,c.width,c.height).data;let x0=c.width,x1=-1;
@@ -1848,11 +2263,12 @@ const Draw=(()=>{
     o.k=k;return o;
   }
   /* make the paper longer if the words wouldn't fit, and keep them on the paper */
-  function fitWords(){const h=stk.img.height*stk.img.k;if(h+40>dc.height)size(dc.width,Math.ceil(h+40),'copy');
+  function fitWords(){const h=stk.img.height*stk.img.k;if(!wide&&h+40>dc.height)size(dc.width,Math.ceil(h+40),'copy');
     stk.y=Math.max(h/2+12,Math.min(stk.y,dc.height-h/2-12))}
   async function refreshWords(){if(!(stk&&stk.kind==='words'))return;const c=await wordsImage();if(c&&stk&&stk.kind==='words'){stk.img=c;fitWords();overlay()}}
-  $('dta').addEventListener('click',async()=>{$('ssz').value=Math.max(8,Math.min(100,+store.get('wsz',35)));const c=await wordsImage();if(!c){$('dt').focus();return}
-    startPlacing(c,'words',$('ssz').value);fitWords();overlay()});
+  $('dta').addEventListener('click',async()=>{if(stk&&stk.kind!=='words'&&$('dt').value.trim())stampItem(); /* before Size changes */
+    $('ssz').value=Math.max(8,Math.min(100,+store.get('wsz',35)));const c=await wordsImage();if(!c){$('dt').focus();return}
+    openPlacing({img:c,kind:'words'},$('ssz').value);fitWords();overlay()});
   for(const id of['dt','dtf','dal'])$(id).addEventListener('input',refreshWords);
   $('ssz').addEventListener('input',()=>{if(stk&&stk.kind==='words'){store.set('wsz',$('ssz').value);refreshWords()}});
 
@@ -1862,15 +2278,55 @@ const Draw=(()=>{
   const ICONS=new Map();
   function svgFor(id,color,px){const d=ICONS.get(id);if(!d)return null;
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+d.left+' '+d.top+' '+d.width+' '+d.height+'" width="'+px+'" height="'+Math.round(px*d.height/d.width)+'" style="color:'+color+'">'+d.body.replace(/currentColor/g,color)+'</svg>'}
+  /* Some icons are little animations that start out invisible, and a canvas only sees that first
+     moment. Skip to the finished picture: apply where each animation ends, then remove it. */
+  function settle(body){
+    if(!/<(animate|set)/i.test(body))return body;
+    const doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'+body+'</svg>','image/svg+xml');
+    if(doc.querySelector('parsererror'))return body;
+    for(const a of [...doc.querySelectorAll('animate,set,animateTransform,animateMotion')]){
+      const el=a.parentNode,at=a.getAttribute('attributeName'),vals=(a.getAttribute('values')||a.getAttribute('to')||'').split(';').map(v=>v.trim()).filter(Boolean);
+      if(at&&vals.length){const loops=a.getAttribute('repeatCount')==='indefinite',num=vals.map(Number);
+        if(/opacity$/.test(at)&&loops)el.setAttribute(at,Math.max(...num));
+        else if(at==='stroke-dashoffset'&&loops)el.setAttribute(at,num.reduce((m,v)=>Math.abs(v)<Math.abs(m)?v:m));
+        else if(a.getAttribute('fill')==='freeze'&&!loops)el.setAttribute(at,a.localName==='animateTransform'?(a.getAttribute('type')||'translate')+'('+vals[vals.length-1]+')':vals[vals.length-1])}
+      a.remove()}
+    return new XMLSerializer().serializeToString(doc.documentElement).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
+  }
   const svgURL=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   async function loadSet(pre,names){
     const j=await getJSON(encodeURIComponent(pre)+'.json?icons='+names.map(encodeURIComponent).join(','),HOSTS),icons=j.icons||{},aliases=j.aliases||{};
     for(const n of names){let ic=icons[n],a=aliases[n],hops=0;while(!ic&&a&&hops++<5){ic=icons[a.parent];a=aliases[a.parent]}
-      if(ic&&typeof ic.body==='string')ICONS.set(pre+':'+n,{body:ic.body,left:ic.left??j.left??0,top:ic.top??j.top??0,width:ic.width??j.width??16,height:ic.height??j.height??16})}
+      if(ic&&typeof ic.body==='string')ICONS.set(pre+':'+n,{body:settle(ic.body),left:ic.left??j.left??0,top:ic.top??j.top??0,width:ic.width??j.width??16,height:ic.height??j.height??16})}
   }
-  function pickSticker(id){const svg=svgFor(id,'#000000',600);if(!svg)return;
-    const im=new Image();im.onload=()=>{startPlacing(im,'sticker',45);$('smsg').textContent='Drag the sticker on the paper, then tap \u201cStamp it\u201d.'};
-    im.onerror=()=>{$('smsg').textContent='That sticker couldn\u2019t be drawn. Try another.'};im.src=svgURL(svg)}
+  /* Get a sticker ready for black-and-white paper. Too-light ones are darkened so they show up,
+     and closed outlines get a matching white middle (.inside). Returns null if nothing would print. */
+  function prepSticker(im){
+    const w=im.naturalWidth||600,h=im.naturalHeight||600,c=newCanvas(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
+    const id=x.getImageData(0,0,w,h),d=id.data,n=w*h,v=new Uint8Array(n);let some=0,dark=0,grays=0;const count=new Uint32Array(256);
+    for(let i=0;i<n;i++){const a=d[i*4+3];v[i]=255-(255-(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11))*a/255;if(a>40){some++;count[v[i]]++;if(v[i]<128)dark++}}
+    if(some<n*.0004)return null;
+    if(dark<some*.03){ /* white or very pale: stretch the darkest shade down to black, or use a solid black shape */
+      let lo=0,t=0;while(lo<255&&(t+=count[lo])<some*.02)lo++;
+      for(let i=0;i<n;i++)if(d[i*4+3]>40){const g=lo>240?0:Math.max(0,255-(255-v[i])*255/(255-lo));d[i*4]=d[i*4+1]=d[i*4+2]=v[i]=g;d[i*4+3]=lo>240?d[i*4+3]:255}
+      x.putImageData(id,0,0)}
+    /* more mid-gray than smooth edges would explain? look for gray pixels whose neighbors match them */
+    for(let y=1;y<h-1;y++)for(let q=1;q<w-1;q++){const i=y*w+q,g=v[i];if(g>40&&g<250&&Math.abs(g-v[i-1])<6&&Math.abs(g-v[i+1])<6&&Math.abs(g-v[i-w])<6&&Math.abs(g-v[i+w])<6)grays++}
+    c.tones=grays>n*.002;
+    /* flood in from the edges; clear areas the flood can't reach are inside the outline */
+    const seen=new Uint8Array(n),st=[],go=i=>{if(!seen[i]&&d[i*4+3]<128){seen[i]=1;st.push(i)}};
+    for(let q=0;q<w;q++){go(q);go(n-w+q)}for(let y=0;y<h;y++){go(y*w);go(y*w+w-1)}
+    while(st.length){const i=st.pop(),q=i%w;if(q)go(i-1);if(q<w-1)go(i+1);if(i>=w)go(i-w);if(i<n-w)go(i+w)}
+    const o=newCanvas(w,h),ox=o.getContext('2d'),od=ox.createImageData(w,h);let any=0;
+    for(let i=0;i<n;i++)if(!seen[i]){if(d[i*4+3]<128)any++;od.data[i*4]=od.data[i*4+1]=od.data[i*4+2]=od.data[i*4+3]=255}
+    if(any){ox.putImageData(od,0,0);c.inside=o}
+    return c;
+  }
+  function pickSticker(id){const svg=svgFor(id,'#000000',600);if(!svg)return;const sorry='That sticker can\u2019t be printed. Try another.';
+    const im=new Image();im.onload=()=>{let c=null;try{c=prepSticker(im)}catch(e){}
+      if(!c){$('smsg').textContent=sorry;return}
+      openPlacing({img:c,kind:'sticker'},45);$('smsg').textContent='Drag the sticker on the paper, then tap \u201cStamp it\u201d.'};
+    im.onerror=()=>{$('smsg').textContent=sorry};im.src=svgURL(svg)}
   async function searchStickers(q){
     q=q.trim();if(!q)return;const box=$('sres');box.textContent='';$('smsg').textContent='Searching\u2026';
     try{
@@ -1884,14 +2340,26 @@ const Draw=(()=>{
       $('smsg').textContent=shown?shown+' stickers for \u201c'+q+'\u201d. Tap one to place it.':'No stickers found for \u201c'+q+'\u201d. Try a simpler word.';
     }catch(e){$('smsg').textContent='Search didn\u2019t work ('+errMsg(e)+'). Are you online?'}
   }
-  for(const w of['star','heart','snowflake','christmas tree','gift','cat','dog','dragon','unicorn','dinosaur','rocket','robot','crown','sword','dice','castle','flower','sun','moon','ghost','planet','spaceship','astronaut','alien','wizard','fairy','elf'])
+  for(const w of['speech bubble','star','heart','snowflake','christmas tree','gift','cat','dog','dragon','unicorn','dinosaur','rocket','robot','crown','sword','dice','castle','flower','sun','moon','ghost','planet','spaceship','astronaut','alien','wizard','fairy','elf'])
     $('chips').appendChild(chip(w,()=>{$('sq').value=w;searchStickers(w)}));
   $('skf').addEventListener('submit',e=>{e.preventDefault();$('sq').blur();searchStickers($('sq').value)});
 
-  registerTab('draw',{canvas:dc,render(){},resize(nw,ow){size(nw,Math.round(dc.height*nw/ow),'scale')}});
+  /* the finished page on white paper; sideways drawings are turned so they run along the roll */
+  function page(turn){
+    const o=turn&&wide?newCanvas(dc.height,dc.width):newCanvas(dc.width,dc.height),x=o.getContext('2d',{willReadFrequently:true});
+    x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);if(turn&&wide){x.translate(o.width,0);x.rotate(Math.PI/2)}x.drawImage(dc,0,0);return o;
+  }
+  /* on wider screens the paper stays in view while you scroll through the tools; if it is taller
+     than the screen it scrolls just far enough to show its end */
+  if(window.ResizeObserver){const p=$('draw').querySelector('.pw'),f=()=>p.style.setProperty('--stick',Math.min(12,innerHeight-p.offsetHeight-12)+'px');new ResizeObserver(f).observe(p);addEventListener('resize',f)}
+
+  registerTab('draw',{
+    /* anything still being placed is stamped first, so what you see is what prints */
+    get canvas(){stampItem();return page(false)},get printCanvas(){stampItem();return page(true)},
+    render(){},resize(nw,ow){const k=nw/ow;if(stk){stk.x*=k;stk.y*=k}size(wide?Math.round(dc.width*k):nw,wide?nw:Math.round(dc.height*k),'scale')}});
   return{
-    init(){size(W,Math.round(W*1.25));syncKidOnly()},
-    loadPicture(c){size(W,c.height);dx.drawImage(c,0,0);setMode('pen')}
+    init(){size(W,startLen());syncFigureMenus()},
+    loadPicture(c){endPlacing();snap();wide=false;showWide();size(W,c.height);dx.drawImage(c,0,0);setMode('pen')}
   };
 })();
 </script>
@@ -2240,7 +2708,7 @@ const Puzzles=(()=>{
 <script>/* js/main.js */
 /* Start-up: tabs, saved settings, paper width, print and save buttons */
 fillFontMenus();
-persist(['dal','pen','bsz','conn','fst','fha','fou','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
+persist(['dal','pen','bsz','conn','fst','fha','fou','fpa','tx','tf','ta','ts','tl','tb','tz','dtf','pm','pb','pc','pt','pr90','sgf','sgs','rpic','rbox',
   'zy','zt','zw','zn','zh','zm','zms','zb','zk','zf','zrc','zop','zl','zmc','zu','sw','sc','sf','cu','bf']);
 W=+$('sw').value;
 $('th').value=document.documentElement.dataset.theme;
@@ -2258,7 +2726,7 @@ $('sw').addEventListener('change',()=>{const ow=W;W=+$('sw').value;
   for(const t of Object.values(TABS)){if(t.resize)t.resize(W,ow);else t.render()}});
 
 const current=()=>TABS[tab].canvas;
-$('pr').addEventListener('click',()=>Printer.printCanvas(current()));
+$('pr').addEventListener('click',()=>Printer.printCanvas(TABS[tab].printCanvas||current()));
 $('sv').addEventListener('click',()=>{const a=document.createElement('a');a.href=current().toDataURL('image/png');a.download=tab+'-print.png';document.body.appendChild(a);a.click();a.remove()});
 
 Draw.init();

@@ -30,11 +30,15 @@
 
   <!-- DRAW -->
   <section id="draw" class="pane">
+    <div class="side">
     <div class="tools">
       <div class="seg">
         <button id="un">Undo</button>
         <button id="cl">Clear</button>
+        <button id="rs">Start over</button>
         <button id="lg">Longer</button>
+        <button id="sh">Shorter</button>
+        <button id="ori" aria-pressed="false">Sideways</button>
       </div>
       <div class="seg" id="modes">
         <button data-m="pen" aria-pressed="true">Pen</button>
@@ -74,26 +78,37 @@
       </div>
       <div data-mode="figures" hidden>
         <div class="two">
-          <div><label for="fst">Style</label><select id="fst"><option value="kid">Kid</option><option value="doll">Mannequin</option></select></div>
+          <div><label for="fst">Character</label><select id="fst">
+            <optgroup label="People"><option value="kid">Kid</option><option value="doll">Mannequin</option></optgroup>
+            <optgroup label="Space heroes"><option value="hero">Desert hero</option><option value="lord">Dark space lord</option><option value="furry">Big furry pal</option></optgroup>
+            <optgroup label="Castle"><option value="king">King</option><option value="queen">Queen</option><option value="prince">Prince</option><option value="princess">Princess</option><option value="knight">Knight</option></optgroup>
+            <optgroup label="Creatures"><option value="wolf">Wolf</option><option value="dragon">Dragon</option></optgroup>
+          </select></div>
           <div class="kidonly"><label for="fha">Hair</label><select id="fha"><option value="short">Short</option><option value="long">Long</option><option value="ponytail">Ponytail</option><option value="pigtails">Pigtails</option><option value="bun">Bun</option><option value="none">None</option></select></div>
         </div>
-        <div class="kidonly"><label for="fou">Outfit</label><select id="fou"><option value="dress">Dress</option><option value="shirt">Striped shirt &amp; pants</option><option value="cape">Hero cape</option></select></div>
+        <div class="two">
+          <div class="kidonly"><label for="fou">Outfit</label><select id="fou"><option value="dress">Dress</option><option value="gown">Fancy ball gown</option><option value="tutu">Ballet tutu</option><option value="shirt">Shirt &amp; pants</option><option value="shorts">T-shirt &amp; shorts</option><option value="overalls">Overalls</option><option value="cape">Hero cape</option><option value="wizard">Wizard robe &amp; hat</option><option value="astro">Astronaut suit</option></select></div>
+          <div id="fpaw"><label for="fpa" id="fpal">Outfit pattern</label><select id="fpa"></select></div>
+        </div>
         <label>Pose</label>
         <div id="fposes" class="chips" style="margin-top:4px"></div>
         <div class="row"><button id="fadd" class="go">Add figure</button></div>
-        <p class="note">Drag the red dots to pose. Elbows and knees bend; hands and feet pull the whole arm or leg; the blue hip dot (or the body) moves the figure. Then tap Stamp it, and add another figure to build a scene.</p>
+        <p class="note">Drag the red dots to pose. Elbows and knees bend; hands, feet and paws pull the whole arm or leg; the blue dot (or the body) moves the figure. Flip makes it face the other way. Then tap Stamp it, and add another figure to build a scene.</p>
       </div>
       <p class="note">Print and save are at the bottom of the page.</p>
     </div>
-    <div class="pw">
-      <div class="place" id="place" hidden>
-        <label for="ssz">Size</label><input id="ssz" type="range" min="8" max="100" value="45">
-        <label for="srt">Turn</label><input id="srt" type="range" min="-180" max="180" value="0">
-        <div class="row"><button id="sok" class="go">Stamp it</button><button id="sfl">Flip</button><button id="sno">Cancel</button></div>
-        <p class="note">Drag it on the paper to move it.</p>
+    <div class="place" id="place" hidden>
+      <div class="two">
+        <div><label for="ssz">Size</label><input id="ssz" type="range" min="8" max="100" value="45"></div>
+        <div><label for="srt">Turn</label><input id="srt" type="range" min="-180" max="180" value="0"></div>
       </div>
-      <div class="paper"><div class="cv"><canvas id="dc"></canvas><canvas id="ov"></canvas></div></div>
-      <p class="hint">To scroll, swipe beside the paper or use two fingers on it.</p>
+      <div class="row"><button id="sok" class="go">Stamp it</button><button id="sbk" aria-pressed="false">Behind</button><button id="sfl">Flip</button><button id="sno">Cancel</button></div>
+      <p class="note">Drag it on the paper to move it. Behind tucks it in back of what’s already there.</p>
+    </div>
+    </div>
+    <div class="pw">
+      <div class="paper"><div class="cv" id="cvs"><div class="cvi"><canvas id="dc"></canvas><canvas id="ov"></canvas></div></div></div>
+      <p class="hint" id="phint" role="status">To scroll, swipe beside the paper or use two fingers on it.</p>
     </div>
   </section>
 
@@ -262,6 +277,11 @@ Pickup truck</textarea>
     <div class="pw"><div class="paper"><canvas id="zc"></canvas></div></div>
   </section>
 </main>
+
+<dialog id="ask" aria-labelledby="askq">
+  <p id="askq"></p>
+  <div class="row"><button id="askno" autofocus>No, keep it</button><button id="askyes" class="danger"></button></div>
+</dialog>
 
 <div class="bar"><div class="wrap">
   <button id="pr">Print</button>

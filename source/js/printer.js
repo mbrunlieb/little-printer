@@ -66,12 +66,18 @@ const Printer=(()=>{
       for(let k=0;k<8;k++){const x=bx*8+k;if(x<w){const i=(y*w+x)*4;if(.299*d[i]+.587*d[i+1]+.114*d[i+2]<128)b|=0x80>>k}}
       out.push(b)}
   }
+  /* where to end a piece: at a blank row if there is one nearby, so a join never runs through a picture */
+  function pieceEnd(d,w,y0,h,max){
+    if(h-y0<=max)return h;
+    for(let y=y0+max;y>y0+max*.6;y--){let i=(y-1)*w*4,e=i+w*4;while(i<e&&d[i]>127)i+=4;if(i>=e)return y}
+    return y0+max;
+  }
   function rasterize(c){
     const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,bw=Math.ceil(w/8),out=[0x1b,0x40];
     if($('bf').checked){
       /* GS 8 L loads the picture into printer memory, GS ( L prints it in one smooth run */
       const PIECE=1000;
-      for(let y0=0;y0<h;y0+=PIECE){const bh=Math.min(PIECE,h-y0),p=10+bw*bh;
+      for(let y0=0,y1;y0<h;y0=y1){y1=pieceEnd(d,w,y0,h,PIECE);const bh=y1-y0,p=10+bw*bh;
         out.push(0x1d,0x38,0x4c,p&255,(p>>8)&255,(p>>16)&255,(p>>24)&255,48,112,48,1,1,49,w&255,w>>8,bh&255,bh>>8);
         packRows(d,w,y0,bh,out);out.push(0x1d,0x28,0x4c,2,0,48,50)}
     }else{out.push(0x1d,0x76,0x30,0,bw&255,bw>>8,h&255,h>>8);packRows(d,w,0,h,out)}
