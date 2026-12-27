@@ -188,7 +188,7 @@ const Draw=(()=>{
   }
   $('fadd').addEventListener('click',()=>addFigure('Standing'));
   for(const id of['fst','fha','fou','fpa'])$(id).addEventListener('change',()=>{syncFigureMenus();
-    if(placingFigure()){const was=stk.fig.style;Object.assign(stk.fig,figOpts());if(Figures.rigOf(was)!==Figures.rigOf(stk.fig.style))Figures.setPose(stk.fig,'Standing');overlay()}});
+    if(placingFigure()){const was=stk.fig.style;Object.assign(stk.fig,figOpts());if(Figures.posesFor(was).join()!==Figures.posesFor(stk.fig.style).join())Figures.setPose(stk.fig,'Standing');overlay()}});
 
   /* ----- words -----
      Size sets the letter height; the words wrap to fit the paper. The text is drawn large on its
