@@ -173,14 +173,48 @@ It wraps to fit the paper.</textarea>
   <!-- RECIPES -->
   <section id="recipe" class="pane" hidden>
     <div class="tools">
-      <label for="rq">Find a recipe</label>
-      <form id="rf" class="search"><input id="rq" type="search" placeholder="pancakes, cake, soup, banana…" autocomplete="off"><button>Find</button></form>
-      <div id="rchips" class="chips"></div>
-      <div class="row"><button id="rrand">Surprise me</button></div>
+      <div class="seg" id="rmodes">
+        <button data-m="find">Search</button>
+        <button data-m="nina">Nina’s cookbook</button>
+        <button data-m="land">Countries</button>
+        <button data-m="fridge">My fridge</button>
+        <button data-m="paste">Paste a recipe</button>
+        <button id="rrand">Surprise me</button>
+      </div>
+      <div class="row"><button id="reasy" class="small" aria-pressed="false">Easy ones only</button></div>
+
+      <div data-rmode="find">
+        <label for="rq">Find a recipe</label>
+        <form id="rf" class="search"><input id="rq" type="search" placeholder="pancakes, cake, soup, banana…" autocomplete="off"><button>Find</button></form>
+        <div id="rchips" class="chips"></div>
+      </div>
+      <div data-rmode="nina" hidden><div id="rnina" class="chips"></div></div>
+      <div data-rmode="land" hidden><div id="rlands" class="chips"></div></div>
+      <div data-rmode="fridge" hidden>
+        <label>What do you have?</label>
+        <div id="rfoods" class="chips"></div>
+        <form id="rff" class="search" style="margin-top:12px"><input id="rfq" type="text" placeholder="Something else…" aria-label="Add another food" autocomplete="off"><button>Add</button></form>
+        <div class="row"><button id="rfgo" class="go">Find recipes</button><button id="rfcl">Start over</button></div>
+      </div>
+      <div data-rmode="paste" hidden>
+        <label for="rpa">Copy a whole recipe from anywhere and paste it here</label>
+        <textarea id="rpa" rows="5" placeholder="Paste the recipe…"></textarea>
+        <div class="row"><button id="rpgo" class="go">Make the card</button></div>
+        <label for="rpn">Name</label>
+        <input id="rpn" type="text" placeholder="Grandma’s pancakes" autocomplete="off">
+        <label for="rpu">Serves and time (optional)</label>
+        <input id="rpu" type="text" placeholder="Serves 4 · 20 min" autocomplete="off">
+        <label for="rpi">Ingredients, one on each line</label>
+        <textarea id="rpi" rows="5"></textarea>
+        <label for="rps">Steps, one on each line</label>
+        <textarea id="rps" rows="6"></textarea>
+        <div class="row"><button id="rpsv" class="go">Save to my recipes</button><button id="rpdl">Delete</button></div>
+      </div>
+
+      <p class="note" id="rmsg" role="status"></p>
       <div id="rres" class="results"></div>
       <label class="check"><input id="rpic" type="checkbox" checked> Include the photo</label>
       <label class="check"><input id="rbox" type="checkbox" checked> Checkboxes next to ingredients</label>
-      <p class="note" id="rmsg">Recipes come from TheMealDB, a free recipe collection. Search by a dish or by an ingredient you have.</p>
     </div>
     <div class="pw"><div class="paper"><canvas id="rc"></canvas></div></div>
   </section>
@@ -311,6 +345,7 @@ Pickup truck</textarea>
 <script src="data/songs.js"></script>
 <script src="data/games.js"></script>
 <script src="data/riddles.js"></script>
+<script src="data/cookbook.js"></script>
 <script src="js/core.js"></script>
 <script src="js/printer.js"></script>
 <script src="js/text.js"></script>

@@ -42,7 +42,7 @@ label.check input{width:20px;height:20px;accent-color:var(--blue)}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
 .seg button{padding:0 8px}
 #modes{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:640px){#modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#modes,#rmodes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* header and tabs */
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 0 8px}
